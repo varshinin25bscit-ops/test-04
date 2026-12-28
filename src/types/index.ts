@@ -190,6 +190,8 @@ export interface ReaderSettings {
 export interface ReadoraState {
   customPassages: Passage[];
   passageProgress: Record<string, PassageProgress>;
+  bookmarkedPassageIds: string[];
+  favoritePassageIds: string[];
   highlights: TextHighlight[];
   quizAttempts: Record<string, QuizAttemptRecord>;
   summaries: Record<string, SummaryDraftRecord>;

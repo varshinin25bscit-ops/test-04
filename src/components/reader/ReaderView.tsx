@@ -45,6 +45,10 @@ interface ReaderViewProps {
   onBackToLibrary: () => void;
   onRecordTick: (passageId: string, deltaSeconds: number) => void;
   onMarkFinished: (passage: Passage, elapsedSeconds: number) => void;
+  isBookmarked: boolean;
+  isFavorite: boolean;
+  onToggleBookmark: (passageId: string) => void;
+  onToggleFavorite: (passageId: string) => void;
   onUpdateSettings: (patch: Partial<ReaderSettings>) => void;
   onAddHighlight: (payload: {
     passageId: string;
@@ -76,6 +80,10 @@ export function ReaderView({
   onBackToLibrary,
   onRecordTick,
   onMarkFinished,
+  isBookmarked,
+  isFavorite,
+  onToggleBookmark,
+  onToggleFavorite,
   onUpdateSettings,
   onAddHighlight,
   onUpdateHighlightNote,
@@ -217,6 +225,10 @@ export function ReaderView({
           }
           onMarkFinished(passage, elapsedSeconds);
         }}
+        isBookmarked={isBookmarked}
+        isFavorite={isFavorite}
+        onToggleBookmark={() => onToggleBookmark(passage.id)}
+        onToggleFavorite={() => onToggleFavorite(passage.id)}
         settings={readerSettings}
         onUpdateSettings={onUpdateSettings}
         speechSupported={speech.isSupported}

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bookmark,
   CheckCircle2,
   Eye,
+  Heart,
   Pause,
   Play,
   Square,
@@ -19,6 +21,10 @@ interface ReaderToolbarProps {
   readingCompleted: boolean;
   wpm?: number;
   onMarkFinished: () => void;
+  isBookmarked: boolean;
+  isFavorite: boolean;
+  onToggleBookmark: () => void;
+  onToggleFavorite: () => void;
   settings: ReaderSettings;
   onUpdateSettings: (patch: Partial<ReaderSettings>) => void;
   speechSupported: boolean;
@@ -42,6 +48,10 @@ export function ReaderToolbar({
   readingCompleted,
   wpm,
   onMarkFinished,
+  isBookmarked,
+  isFavorite,
+  onToggleBookmark,
+  onToggleFavorite,
   settings,
   onUpdateSettings,
   speechSupported,
@@ -123,8 +133,40 @@ export function ReaderToolbar({
         </button>
       </div>
 
-      {/* Right: Speech + Focus + Typography */}
+      {/* Right: Bookmark + Favourite + Speech + Focus + Typography */}
       <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onToggleBookmark}
+          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+            isBookmarked
+              ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+              : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+          }`}
+          aria-pressed={isBookmarked}
+          aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark passage'}
+          title={isBookmarked ? 'Bookmarked' : 'Save bookmark'}
+        >
+          <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
+          <span className="hidden xl:inline">{isBookmarked ? 'Saved' : 'Save'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleFavorite}
+          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+            isFavorite
+              ? 'border-rose-300 bg-rose-50 text-rose-600'
+              : 'border-zinc-200 bg-white text-zinc-700 hover:bg-rose-50/60 hover:text-rose-600'
+          }`}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? 'Remove from favourites' : 'Add to favourites'}
+          title={isFavorite ? 'Favourited' : 'Add to favourites'}
+        >
+          <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`} />
+          <span className="hidden xl:inline">{isFavorite ? 'Liked' : 'Like'}</span>
+        </button>
+
         {speechSupported && (
           <div className="flex items-center rounded-xl border border-zinc-200 bg-zinc-50/70 p-0.5">
             <button

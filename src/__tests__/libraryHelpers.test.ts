@@ -146,5 +146,39 @@ describe('Reading library helpers', () => {
     });
     expect(byRecommended[0].id).toBe(CURATED_PASSAGES[2].id);
     expect(byRecommended[byRecommended.length - 1].id).toBe(CURATED_PASSAGES[0].id);
+
+    // Filter by Bookmarked and Favourites collections
+    const bookmarkedOnly = filterAndSortPassages({
+      passages: CURATED_PASSAGES,
+      passageProgress: {},
+      bookmarkedIds: [CURATED_PASSAGES[1].id, CURATED_PASSAGES[3].id],
+      favoriteIds: [CURATED_PASSAGES[3].id],
+      collection: 'bookmarked',
+      search: '',
+      category: 'All',
+      difficulty: 'All',
+      status: 'All',
+      readTime: 'all',
+      sortBy: 'recommended',
+    });
+    expect(bookmarkedOnly.map((p) => p.id)).toEqual([
+      CURATED_PASSAGES[1].id,
+      CURATED_PASSAGES[3].id,
+    ]);
+
+    const favoritesOnly = filterAndSortPassages({
+      passages: CURATED_PASSAGES,
+      passageProgress: {},
+      bookmarkedIds: [CURATED_PASSAGES[1].id, CURATED_PASSAGES[3].id],
+      favoriteIds: [CURATED_PASSAGES[3].id],
+      collection: 'favorites',
+      search: '',
+      category: 'All',
+      difficulty: 'All',
+      status: 'All',
+      readTime: 'all',
+      sortBy: 'recommended',
+    });
+    expect(favoritesOnly.map((p) => p.id)).toEqual([CURATED_PASSAGES[3].id]);
   });
 });

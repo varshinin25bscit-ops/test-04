@@ -229,9 +229,14 @@ export function getLibrarySummaryStats(
   };
 }
 
+export type LibraryCollectionFilter = 'all' | 'bookmarked' | 'favorites';
+
 export function filterAndSortPassages(input: {
   passages: Passage[];
   passageProgress: Record<string, PassageProgress>;
+  bookmarkedIds?: string[];
+  favoriteIds?: string[];
+  collection?: LibraryCollectionFilter;
   search: string;
   category: 'All' | PassageCategory;
   difficulty: 'All' | DifficultyLevel;
@@ -242,6 +247,9 @@ export function filterAndSortPassages(input: {
   const {
     passages,
     passageProgress,
+    bookmarkedIds = [],
+    favoriteIds = [],
+    collection = 'all',
     search,
     category,
     difficulty,
@@ -254,6 +262,8 @@ export function filterAndSortPassages(input: {
   const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
 
   const filtered = passages.filter((p) => {
+    if (collection === 'bookmarked' && !bookmarkedIds.includes(p.id)) return false;
+    if (collection === 'favorites' && !favoriteIds.includes(p.id)) return false;
     if (category !== 'All' && p.category !== category) return false;
     if (difficulty !== 'All' && p.difficulty !== difficulty) return false;
     if (!matchesReadTime(p.estimatedMinutes, readTime)) return false;

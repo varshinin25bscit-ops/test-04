@@ -154,6 +154,8 @@ export function App() {
               passages={store.allPassages}
               passageProgress={store.state.passageProgress}
               quizAttempts={store.state.quizAttempts}
+              bookmarkedIds={store.state.bookmarkedPassageIds ?? []}
+              favoriteIds={store.state.favoritePassageIds ?? []}
               dailyActivity={store.state.dailyActivity}
               dailyGoalMinutes={store.state.dailyGoalMinutes}
               metrics={store.metrics}
@@ -168,6 +170,10 @@ export function App() {
               passages={store.allPassages}
               passageProgress={store.state.passageProgress}
               quizAttempts={store.state.quizAttempts}
+              bookmarkedIds={store.state.bookmarkedPassageIds ?? []}
+              favoriteIds={store.state.favoritePassageIds ?? []}
+              onToggleBookmark={store.toggleBookmark}
+              onToggleFavorite={store.toggleFavorite}
               onOpenPassage={handleOpenPassage}
               onDeleteCustomPassage={(id) => {
                 store.deleteCustomPassage(id);
@@ -206,6 +212,10 @@ export function App() {
                 onBackToLibrary={() => setActiveView('library')}
                 onRecordTick={store.recordReadingTick}
                 onMarkFinished={store.markPassageReadCompleted}
+                isBookmarked={(store.state.bookmarkedPassageIds ?? []).includes(activePassage.id)}
+                isFavorite={(store.state.favoritePassageIds ?? []).includes(activePassage.id)}
+                onToggleBookmark={store.toggleBookmark}
+                onToggleFavorite={store.toggleFavorite}
                 onUpdateSettings={store.updateReaderSettings}
                 onAddHighlight={store.addHighlight}
                 onUpdateHighlightNote={store.updateHighlightNote}

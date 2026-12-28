@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
   CheckCircle2,
   Clock,
@@ -7,6 +8,7 @@ import {
   FileText,
   FlaskConical,
   Globe,
+  Heart,
   HeartPulse,
   Landmark,
   Leaf,
@@ -29,8 +31,12 @@ interface ReadingCardProps {
   passage: Passage;
   progress?: PassageProgress;
   quizAttempt?: QuizAttemptRecord;
+  isBookmarked?: boolean;
+  isFavorite?: boolean;
   layout?: 'grid' | 'list';
   onOpen: (passageId: string) => void;
+  onToggleBookmark?: (passageId: string) => void;
+  onToggleFavorite?: (passageId: string) => void;
   onDeleteCustom?: (passageId: string) => void;
 }
 
@@ -76,8 +82,12 @@ export function ReadingCard({
   passage,
   progress,
   quizAttempt,
+  isBookmarked = false,
+  isFavorite = false,
   layout = 'grid',
   onOpen,
+  onToggleBookmark,
+  onToggleFavorite,
   onDeleteCustom,
 }: ReadingCardProps) {
   const theme = CATEGORY_THEMES[passage.category];
@@ -136,7 +146,45 @@ export function ReadingCard({
               Quiz {quizAttempt.score}/{quizAttempt.total}
             </span>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            {onToggleBookmark && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleBookmark(passage.id);
+                }}
+                className={`rounded-xl p-2 transition ${
+                  isBookmarked
+                    ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                    : 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
+                }`}
+                aria-label={isBookmarked ? `Remove bookmark for ${passage.title}` : `Bookmark ${passage.title}`}
+                aria-pressed={isBookmarked}
+                title={isBookmarked ? 'Bookmarked' : 'Save bookmark'}
+              >
+                <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-current' : ''}`} />
+              </button>
+            )}
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(passage.id);
+                }}
+                className={`rounded-xl p-2 transition ${
+                  isFavorite
+                    ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                    : 'text-zinc-400 hover:bg-rose-50 hover:text-rose-500'
+                }`}
+                aria-label={isFavorite ? `Remove ${passage.title} from favourites` : `Add ${passage.title} to favourites`}
+                aria-pressed={isFavorite}
+                title={isFavorite ? 'Favourited' : 'Add to favourites'}
+              >
+                <Heart className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
+              </button>
+            )}
             {passage.isCustom && onDeleteCustom && (
               <button
                 type="button"
@@ -190,6 +238,44 @@ export function ReadingCard({
               <Clock className="h-3 w-3" />
               {passage.estimatedMinutes} min
             </span>
+            {onToggleBookmark && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleBookmark(passage.id);
+                }}
+                className={`rounded-full p-1.5 backdrop-blur-xs transition ${
+                  isBookmarked
+                    ? 'bg-white text-indigo-700 shadow-xs'
+                    : 'bg-black/25 text-white/85 hover:bg-white/25 hover:text-white'
+                }`}
+                aria-label={isBookmarked ? `Remove bookmark for ${passage.title}` : `Bookmark ${passage.title}`}
+                aria-pressed={isBookmarked}
+                title={isBookmarked ? 'Bookmarked' : 'Bookmark for later'}
+              >
+                <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
+              </button>
+            )}
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(passage.id);
+                }}
+                className={`rounded-full p-1.5 backdrop-blur-xs transition ${
+                  isFavorite
+                    ? 'bg-white text-rose-600 shadow-xs'
+                    : 'bg-black/25 text-white/85 hover:bg-rose-500/80 hover:text-white'
+                }`}
+                aria-label={isFavorite ? `Remove ${passage.title} from favourites` : `Add ${passage.title} to favourites`}
+                aria-pressed={isFavorite}
+                title={isFavorite ? 'Favourited' : 'Add to favourites'}
+              >
+                <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`} />
+              </button>
+            )}
             {passage.isCustom && onDeleteCustom && (
               <button
                 type="button"

@@ -46,6 +46,8 @@ function createInitialState(): ReadoraState {
   return {
     customPassages: [],
     passageProgress: {},
+    bookmarkedPassageIds: [],
+    favoritePassageIds: [],
     highlights: [],
     quizAttempts: {},
     summaries: {},
@@ -417,7 +419,45 @@ export function useReadoraStore(storageScopeId?: string) {
       setState((prev) => ({
         ...prev,
         customPassages: prev.customPassages.filter((p) => p.id !== passageId),
+        bookmarkedPassageIds: (prev.bookmarkedPassageIds ?? []).filter(
+          (id) => id !== passageId
+        ),
+        favoritePassageIds: (prev.favoritePassageIds ?? []).filter(
+          (id) => id !== passageId
+        ),
       }));
+    },
+    [setState]
+  );
+
+  const toggleBookmark = useCallback(
+    (passageId: string) => {
+      setState((prev) => {
+        const current = prev.bookmarkedPassageIds ?? [];
+        const exists = current.includes(passageId);
+        return {
+          ...prev,
+          bookmarkedPassageIds: exists
+            ? current.filter((id) => id !== passageId)
+            : [passageId, ...current],
+        };
+      });
+    },
+    [setState]
+  );
+
+  const toggleFavorite = useCallback(
+    (passageId: string) => {
+      setState((prev) => {
+        const current = prev.favoritePassageIds ?? [];
+        const exists = current.includes(passageId);
+        return {
+          ...prev,
+          favoritePassageIds: exists
+            ? current.filter((id) => id !== passageId)
+            : [passageId, ...current],
+        };
+      });
     },
     [setState]
   );
@@ -517,6 +557,15 @@ export function useReadoraStore(storageScopeId?: string) {
         .toFixed(1)
     );
 
+    const bookmarkedIds = state.bookmarkedPassageIds ?? [];
+    const favoriteIds = state.favoritePassageIds ?? [];
+    const bookmarkedCount = allPassages.filter((p) =>
+      bookmarkedIds.includes(p.id)
+    ).length;
+    const favoriteCount = allPassages.filter((p) =>
+      favoriteIds.includes(p.id)
+    ).length;
+
     return {
       todayMinutes: Number(today.minutesRead.toFixed(1)),
       streakDays,
@@ -530,8 +579,18 @@ export function useReadoraStore(storageScopeId?: string) {
       dueFlashcards,
       masteredFlashcards,
       totalMinutesRead,
+      bookmarkedCount,
+      favoriteCount,
     };
-  }, [allPassages, state.dailyActivity, state.flashcards, state.passageProgress, state.quizAttempts]);
+  }, [
+    allPassages,
+    state.bookmarkedPassageIds,
+    state.dailyActivity,
+    state.favoritePassageIds,
+    state.flashcards,
+    state.passageProgress,
+    state.quizAttempts,
+  ]);
 
   return {
     state,
@@ -551,6 +610,8 @@ export function useReadoraStore(storageScopeId?: string) {
     reviewFlashcard,
     importCustomPassage,
     deleteCustomPassage,
+    toggleBookmark,
+    toggleFavorite,
     updateReaderSettings,
     setDailyGoalMinutes,
     resetAllProgress,

@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
+  Bookmark,
   BookOpen,
   Clock,
   FilePlus2,
+  Heart,
   LayoutGrid,
   List,
   RotateCcw,
@@ -25,6 +27,7 @@ import {
   getLibrarySummaryStats,
   LEVEL_PROGRESSION,
   READING_CATEGORIES,
+  type LibraryCollectionFilter,
   type LibrarySortOption,
   type ReadTimeFilter,
 } from '../../utils/libraryHelpers';
@@ -37,6 +40,10 @@ interface LibraryViewProps {
   passages: Passage[];
   passageProgress: Record<string, PassageProgress>;
   quizAttempts: Record<string, QuizAttemptRecord>;
+  bookmarkedIds: string[];
+  favoriteIds: string[];
+  onToggleBookmark: (passageId: string) => void;
+  onToggleFavorite: (passageId: string) => void;
   onOpenPassage: (passageId: string) => void;
   onDeleteCustomPassage: (passageId: string) => void;
   onOpenImport: () => void;
@@ -74,11 +81,16 @@ export function LibraryView({
   passages,
   passageProgress,
   quizAttempts,
+  bookmarkedIds,
+  favoriteIds,
+  onToggleBookmark,
+  onToggleFavorite,
   onOpenPassage,
   onDeleteCustomPassage,
   onOpenImport,
 }: LibraryViewProps) {
   const [search, setSearch] = useState('');
+  const [collection, setCollection] = useState<LibraryCollectionFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState<'All' | PassageCategory>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | DifficultyLevel>('All');
   const [selectedStatus, setSelectedStatus] = useState<
@@ -95,11 +107,23 @@ export function LibraryView({
     [passages, passageProgress]
   );
 
+  const bookmarkedCount = useMemo(
+    () => passages.filter((p) => bookmarkedIds.includes(p.id)).length,
+    [passages, bookmarkedIds]
+  );
+  const favoriteCount = useMemo(
+    () => passages.filter((p) => favoriteIds.includes(p.id)).length,
+    [passages, favoriteIds]
+  );
+
   const filtered = useMemo(
     () =>
       filterAndSortPassages({
         passages,
         passageProgress,
+        bookmarkedIds,
+        favoriteIds,
+        collection,
         search,
         category: selectedCategory,
         difficulty: selectedDifficulty,
@@ -110,6 +134,9 @@ export function LibraryView({
     [
       passages,
       passageProgress,
+      bookmarkedIds,
+      favoriteIds,
+      collection,
       search,
       selectedCategory,
       selectedDifficulty,
@@ -120,6 +147,7 @@ export function LibraryView({
   );
 
   const hasActiveFilters =
+    collection !== 'all' ||
     search.trim() !== '' ||
     selectedCategory !== 'All' ||
     selectedDifficulty !== 'All' ||
@@ -127,6 +155,7 @@ export function LibraryView({
     readTime !== 'all';
 
   const resetFilters = () => {
+    setCollection('all');
     setSearch('');
     setSelectedCategory('All');
     setSelectedDifficulty('All');
@@ -274,6 +303,73 @@ export function LibraryView({
 
       {/* Filter & Layout Controls */}
       <div className="space-y-4 rounded-3xl border border-zinc-200/90 bg-white p-4 shadow-xs sm:p-5">
+        {/* Collection Tabs: All / Bookmarked / Favourites */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-zinc-100 pb-3.5">
+          <button
+            type="button"
+            onClick={() => setCollection('all')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              collection === 'all'
+                ? 'bg-zinc-900 text-white shadow-xs'
+                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            All Readings
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                collection === 'all' ? 'bg-white/20 text-white' : 'bg-white text-zinc-500'
+              }`}
+            >
+              {passages.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCollection('bookmarked')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              collection === 'bookmarked'
+                ? 'bg-indigo-700 text-white shadow-xs'
+                : 'bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100'
+            }`}
+          >
+            <Bookmark className={`h-3.5 w-3.5 ${collection === 'bookmarked' ? 'fill-current' : ''}`} />
+            Bookmarked
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                collection === 'bookmarked'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-white text-indigo-700'
+              }`}
+            >
+              {bookmarkedCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCollection('favorites')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              collection === 'favorites'
+                ? 'bg-rose-600 text-white shadow-xs'
+                : 'bg-rose-50/80 text-rose-700 hover:bg-rose-100'
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${collection === 'favorites' ? 'fill-current' : ''}`} />
+            Favourites
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                collection === 'favorites'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-white text-rose-700'
+              }`}
+            >
+              {favoriteCount}
+            </span>
+          </button>
+        </div>
+
         {/* Search + Dropdowns + View Toggle */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
@@ -490,6 +586,20 @@ export function LibraryView({
               <span className="mr-1 text-[11px] font-semibold text-zinc-400">
                 Active filters:
               </span>
+              {collection !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setCollection('all')}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    collection === 'bookmarked'
+                      ? 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
+                      : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                  }`}
+                >
+                  {collection === 'bookmarked' ? 'Bookmarked' : 'Favourites'}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
               {search.trim() !== '' && (
                 <button
                   type="button"
@@ -548,16 +658,36 @@ export function LibraryView({
       {/* Card Grid / List */}
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="h-6 w-6" />}
-          title="No reading cards match these filters"
-          description="Try broadening your search, switching reading time back to Any, or clearing active topic and difficulty filters."
+          icon={
+            collection === 'bookmarked' ? (
+              <Bookmark className="h-6 w-6" />
+            ) : collection === 'favorites' ? (
+              <Heart className="h-6 w-6" />
+            ) : (
+              <BookOpen className="h-6 w-6" />
+            )
+          }
+          title={
+            collection === 'bookmarked'
+              ? 'No bookmarked passages yet'
+              : collection === 'favorites'
+              ? 'No favourite passages yet'
+              : 'No reading cards match these filters'
+          }
+          description={
+            collection === 'bookmarked'
+              ? 'Tap the bookmark icon on any reading card or inside the reader toolbar to save it for later.'
+              : collection === 'favorites'
+              ? 'Tap the heart icon on passages you enjoy most to build your personal favourites list.'
+              : 'Try broadening your search, switching reading time back to Any, or clearing active topic and difficulty filters.'
+          }
           action={
             <button
               type="button"
               onClick={resetFilters}
               className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800"
             >
-              Reset Filters
+              {collection === 'all' ? 'Reset Filters' : 'Browse All Readings'}
             </button>
           }
         />
@@ -569,8 +699,12 @@ export function LibraryView({
               passage={passage}
               progress={passageProgress[passage.id]}
               quizAttempt={quizAttempts[passage.id]}
+              isBookmarked={bookmarkedIds.includes(passage.id)}
+              isFavorite={favoriteIds.includes(passage.id)}
               layout="list"
               onOpen={onOpenPassage}
+              onToggleBookmark={onToggleBookmark}
+              onToggleFavorite={onToggleFavorite}
               onDeleteCustom={onDeleteCustomPassage}
             />
           ))}
@@ -583,8 +717,12 @@ export function LibraryView({
               passage={passage}
               progress={passageProgress[passage.id]}
               quizAttempt={quizAttempts[passage.id]}
+              isBookmarked={bookmarkedIds.includes(passage.id)}
+              isFavorite={favoriteIds.includes(passage.id)}
               layout="grid"
               onOpen={onOpenPassage}
+              onToggleBookmark={onToggleBookmark}
+              onToggleFavorite={onToggleFavorite}
               onDeleteCustom={onDeleteCustomPassage}
             />
           ))}
