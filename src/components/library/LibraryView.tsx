@@ -20,11 +20,14 @@ import type {
 import {
   filterAndSortPassages,
   getCategoryCounts,
+  getDifficultyCounts,
   getLibrarySummaryStats,
+  LEVEL_PROGRESSION,
   READING_CATEGORIES,
   type LibrarySortOption,
   type ReadTimeFilter,
 } from '../../utils/libraryHelpers';
+import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import { PageHeader } from '../layout/PageHeader';
 import { ReadingCard } from './ReadingCard';
@@ -45,7 +48,7 @@ const CATEGORIES: Array<'All' | PassageCategory> = [
 
 const DIFFICULTIES: Array<'All' | DifficultyLevel> = [
   'All',
-  'Foundational',
+  'Beginner',
   'Intermediate',
   'Advanced',
 ];
@@ -69,6 +72,7 @@ export function LibraryView({
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
 
   const categoryCounts = useMemo(() => getCategoryCounts(passages), [passages]);
+  const difficultyCounts = useMemo(() => getDifficultyCounts(passages), [passages]);
   const summaryStats = useMemo(
     () => getLibrarySummaryStats(passages, passageProgress),
     [passages, passageProgress]
@@ -182,6 +186,74 @@ export function LibraryView({
           </div>
         </div>
       </div>
+
+      {/* Progressive Reading Level Track Cards */}
+      <section aria-label="Reading comprehension levels" className="grid gap-3.5 md:grid-cols-3">
+        {LEVEL_PROGRESSION.map((meta) => {
+          const totalInLevel = difficultyCounts[meta.level];
+          const masteredInLevel = passages.filter(
+            (p) =>
+              p.difficulty === meta.level &&
+              passageProgress[p.id]?.status === 'mastered'
+          ).length;
+          const pct =
+            totalInLevel > 0
+              ? Math.round((masteredInLevel / totalInLevel) * 100)
+              : 0;
+          const isSelected = selectedDifficulty === meta.level;
+
+          return (
+            <button
+              key={meta.level}
+              type="button"
+              onClick={() =>
+                setSelectedDifficulty(isSelected ? 'All' : meta.level)
+              }
+              className={`group flex flex-col justify-between rounded-3xl border p-5 text-left transition ${
+                isSelected
+                  ? `ring-2 ring-indigo-500/70 shadow-md ${meta.borderColor} bg-white`
+                  : 'border-zinc-200/90 bg-white shadow-xs hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-sm'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <Badge tone={meta.badgeTone}>
+                    {meta.level} · {meta.cefr}
+                  </Badge>
+                  <span className="text-[11px] font-semibold text-zinc-500">
+                    {meta.targetWpm}
+                  </span>
+                </div>
+
+                <h2 className="mt-3 text-base font-bold text-zinc-900">
+                  {meta.tagline}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-600">
+                  {meta.description}
+                </p>
+                <p className="mt-2.5 text-[11px] font-semibold text-indigo-700">
+                  {meta.questionFocus}
+                </p>
+              </div>
+
+              <div className="mt-4 border-t border-zinc-100 pt-3">
+                <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-zinc-600">
+                  <span>
+                    {masteredInLevel}/{totalInLevel} passages mastered
+                  </span>
+                  <span>{pct}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${meta.accentGradient}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </section>
 
       {/* Filter & Layout Controls */}
       <div className="space-y-4 rounded-3xl border border-zinc-200/90 bg-white p-4 shadow-xs sm:p-5">

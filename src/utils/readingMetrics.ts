@@ -66,7 +66,7 @@ export function analyzeReadability(text: string): {
   let suggestedCefr = 'B2';
 
   if (fleschEase >= 65) {
-    suggestedDifficulty = 'Foundational';
+    suggestedDifficulty = 'Beginner';
     suggestedCefr = 'B1';
   } else if (fleschEase < 45) {
     suggestedDifficulty = 'Advanced';

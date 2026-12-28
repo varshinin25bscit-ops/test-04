@@ -491,7 +491,7 @@ export function LandingPage({
                       <Badge tone="indigo">{passage.category}</Badge>
                       <Badge
                         tone={
-                          passage.difficulty === 'Foundational'
+                          passage.difficulty === 'Beginner'
                             ? 'emerald'
                             : passage.difficulty === 'Intermediate'
                             ? 'amber'

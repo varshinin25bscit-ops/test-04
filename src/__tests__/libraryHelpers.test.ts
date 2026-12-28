@@ -4,7 +4,9 @@ import {
   CATEGORY_THEMES,
   filterAndSortPassages,
   getCategoryCounts,
+  getDifficultyCounts,
   getLibrarySummaryStats,
+  LEVEL_PROGRESSION,
   matchesReadTime,
 } from '../utils/libraryHelpers';
 
@@ -23,10 +25,20 @@ describe('Reading library helpers', () => {
     expect(counts.Technology).toBe(1);
     expect(counts.History).toBe(1);
     expect(counts.Literature).toBe(1);
-    expect(counts.Environment).toBe(1);
+    expect(counts.Environment).toBe(2);
     expect(counts.Culture).toBe(1);
-    expect(counts.Health).toBe(1);
+    expect(counts.Health).toBe(2);
     expect(counts['General Knowledge']).toBe(1);
+
+    const levels = getDifficultyCounts(CURATED_PASSAGES);
+    expect(levels.Beginner).toBe(3);
+    expect(levels.Intermediate).toBe(4);
+    expect(levels.Advanced).toBe(3);
+    expect(LEVEL_PROGRESSION.map((m) => m.level)).toEqual([
+      'Beginner',
+      'Intermediate',
+      'Advanced',
+    ]);
 
     const stats = getLibrarySummaryStats(CURATED_PASSAGES, {
       [CURATED_PASSAGES[0].id]: {

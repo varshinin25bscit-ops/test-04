@@ -49,7 +49,7 @@ const CATEGORY_ICONS: Record<PassageCategory, typeof Cpu> = {
 function DifficultyMeter({ level }: { level: DifficultyLevel }) {
   const rank = getDifficultyRank(level);
   const barActive =
-    level === 'Foundational'
+    level === 'Beginner'
       ? 'bg-emerald-500'
       : level === 'Intermediate'
       ? 'bg-amber-500'

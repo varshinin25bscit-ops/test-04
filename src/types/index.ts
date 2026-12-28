@@ -40,7 +40,7 @@ export interface PasswordResetChallenge {
   expiresAt: number;
 }
 
-export type DifficultyLevel = 'Foundational' | 'Intermediate' | 'Advanced';
+export type DifficultyLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export type PassageCategory =
   | 'Science'

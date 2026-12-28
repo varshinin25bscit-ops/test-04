@@ -481,7 +481,7 @@ export function AuthModal({
                     }
                     className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
                   >
-                    <option value="Foundational">Foundational (B1)</option>
+                    <option value="Beginner">Beginner (A2/B1)</option>
                     <option value="Intermediate">Intermediate (B2)</option>
                     <option value="Advanced">Advanced (C1/C2)</option>
                   </select>

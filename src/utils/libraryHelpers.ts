@@ -99,11 +99,78 @@ export const CATEGORY_THEMES: Record<PassageCategory, CategoryTheme> = {
   },
 };
 
+export interface LevelProgressionMeta {
+  level: DifficultyLevel;
+  cefr: string;
+  tagline: string;
+  description: string;
+  questionFocus: string;
+  targetWpm: string;
+  accentGradient: string;
+  softBg: string;
+  borderColor: string;
+  badgeTone: 'emerald' | 'amber' | 'rose';
+}
+
+export const LEVEL_PROGRESSION: LevelProgressionMeta[] = [
+  {
+    level: 'Beginner',
+    cefr: 'A2 – B1',
+    tagline: 'Build Fluency & Core Recall',
+    description:
+      'Accessible essays with clear sentence structure, high-frequency vocabulary, and literal comprehension checks.',
+    questionFocus: 'Main Idea · Explicit Facts · Basic Vocabulary',
+    targetWpm: '140–180 WPM',
+    accentGradient: 'from-emerald-600 to-teal-600',
+    softBg: 'bg-emerald-50/70',
+    borderColor: 'border-emerald-200',
+    badgeTone: 'emerald',
+  },
+  {
+    level: 'Intermediate',
+    cefr: 'B2',
+    tagline: 'Strengthen Inference & Logic',
+    description:
+      'Multi-paragraph analytical essays introducing nuanced arguments, academic terms, and claim verification.',
+    questionFocus: 'Inference · Claim Checks · Context Vocab',
+    targetWpm: '180–230 WPM',
+    accentGradient: 'from-amber-500 to-orange-600',
+    softBg: 'bg-amber-50/70',
+    borderColor: 'border-amber-200',
+    badgeTone: 'amber',
+  },
+  {
+    level: 'Advanced',
+    cefr: 'C1 – C2',
+    tagline: 'Master Rhetoric & Synthesis',
+    description:
+      'Dense, cross-disciplinary arguments demanding critical evaluation of tone, structure, and competing evidence.',
+    questionFocus: 'Structure & Tone · Evidence Critique · Synthesis',
+    targetWpm: '230+ WPM',
+    accentGradient: 'from-rose-600 to-indigo-700',
+    softBg: 'bg-rose-50/70',
+    borderColor: 'border-rose-200',
+    badgeTone: 'rose',
+  },
+];
+
 const DIFFICULTY_RANK: Record<DifficultyLevel, number> = {
-  Foundational: 1,
+  Beginner: 1,
   Intermediate: 2,
   Advanced: 3,
 };
+
+export function getDifficultyCounts(
+  passages: Passage[]
+): Record<DifficultyLevel, number> {
+  return passages.reduce(
+    (acc, p) => {
+      acc[p.difficulty] += 1;
+      return acc;
+    },
+    { Beginner: 0, Intermediate: 0, Advanced: 0 }
+  );
+}
 
 export function getDifficultyRank(level: DifficultyLevel): number {
   return DIFFICULTY_RANK[level];
