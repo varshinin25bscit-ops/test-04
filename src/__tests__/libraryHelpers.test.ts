@@ -19,9 +19,14 @@ describe('Reading library helpers', () => {
   it('computes accurate category counts and summary statistics', () => {
     const counts = getCategoryCounts(CURATED_PASSAGES);
     expect(counts.All).toBe(CURATED_PASSAGES.length);
-    expect(counts['Science & Tech']).toBe(1);
-    expect(counts.Psychology).toBe(1);
+    expect(counts.Science).toBe(1);
+    expect(counts.Technology).toBe(1);
+    expect(counts.History).toBe(1);
+    expect(counts.Literature).toBe(1);
     expect(counts.Environment).toBe(1);
+    expect(counts.Culture).toBe(1);
+    expect(counts.Health).toBe(1);
+    expect(counts['General Knowledge']).toBe(1);
 
     const stats = getLibrarySummaryStats(CURATED_PASSAGES, {
       [CURATED_PASSAGES[0].id]: {

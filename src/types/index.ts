@@ -43,12 +43,14 @@ export interface PasswordResetChallenge {
 export type DifficultyLevel = 'Foundational' | 'Intermediate' | 'Advanced';
 
 export type PassageCategory =
-  | 'Science & Tech'
-  | 'Psychology'
-  | 'History & Economics'
+  | 'Science'
+  | 'Technology'
+  | 'History'
+  | 'Literature'
   | 'Environment'
-  | 'Literature & Culture'
-  | 'Philosophy'
+  | 'Culture'
+  | 'Health'
+  | 'General Knowledge'
   | 'Custom';
 
 export type ComprehensionSkill =

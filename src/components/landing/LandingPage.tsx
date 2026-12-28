@@ -345,7 +345,7 @@ export function LandingPage({
             <div className="relative rounded-3xl border border-zinc-200/90 bg-white p-5 shadow-xl sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-4">
                 <div className="flex items-center gap-2">
-                  <Badge tone="indigo">Science &amp; Tech</Badge>
+                  <Badge tone="indigo">Science</Badge>
                   <Badge tone="slate">B2 · 5 min</Badge>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">

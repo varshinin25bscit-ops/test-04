@@ -21,6 +21,7 @@ import {
   filterAndSortPassages,
   getCategoryCounts,
   getLibrarySummaryStats,
+  READING_CATEGORIES,
   type LibrarySortOption,
   type ReadTimeFilter,
 } from '../../utils/libraryHelpers';
@@ -39,13 +40,7 @@ interface LibraryViewProps {
 
 const CATEGORIES: Array<'All' | PassageCategory> = [
   'All',
-  'Science & Tech',
-  'Psychology',
-  'History & Economics',
-  'Environment',
-  'Literature & Culture',
-  'Philosophy',
-  'Custom',
+  ...READING_CATEGORIES,
 ];
 
 const DIFFICULTIES: Array<'All' | DifficultyLevel> = [

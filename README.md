@@ -12,7 +12,7 @@
   - Profile management view for updating display name, reading bio, preferred level, avatar theme, changing password, or deleting an account.
   - Per-user scoped reading progress, highlights, and flashcards stored in `localStorage`.
 - **Today Dashboard**: Daily reading goal progress ring, streak tracking, comprehension accuracy by cognitive skill, and personalized reading recommendations.
-- **Curated Library & Custom Text Importer**: Six multi-discipline reading essays (Science & Tech, Psychology, History & Economics, Environment, Literature & Culture, Philosophy) plus an importer that analyzes readability and structures custom study texts.
+- **Curated Library & Custom Text Importer**: Eight reading categories (**Science**, **Technology**, **History**, **Literature**, **Environment**, **Culture**, **Health**, and **General Knowledge**) with themed card layouts, difficulty meters, reading time filters, grid/list views, and a custom text importer with readability analysis.
 - **Interactive Studio Reader**:
   - Customizable reading themes (`Paper`, `Light`, `Sepia`, `Dark`), fonts (`Editorial`, `Modern`, `Spaced`), text sizing, line spacing, column widths, and paragraph **Focus Mode**.
   - Live reading timer, WPM calculation, browser Speech Synthesis read-aloud, color-coded text highlights with margin notes and `.md` export, and clickable inline vocabulary lookups.

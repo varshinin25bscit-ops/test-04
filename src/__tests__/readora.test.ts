@@ -120,7 +120,7 @@ describe('Reading metrics and active learning utilities', () => {
   it('creates custom passages and exports clean markdown notes', () => {
     const custom = createCustomPassage({
       title: 'Memory Systems',
-      category: 'Psychology',
+      category: 'Health',
       rawText:
         'Working memory holds temporary thoughts.\n\nLong term memory consolidates enduring concepts during restful sleep cycles.',
     });

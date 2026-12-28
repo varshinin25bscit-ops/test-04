@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FilePlus2, X } from 'lucide-react';
 import type { PassageCategory } from '../../types';
+import { READING_CATEGORIES } from '../../utils/libraryHelpers';
 import { analyzeReadability, estimateReadMinutes } from '../../utils/readingMetrics';
 
 interface ImportPassageModalProps {
@@ -16,12 +17,7 @@ interface ImportPassageModalProps {
 
 const CATEGORIES: PassageCategory[] = [
   'Custom',
-  'Science & Tech',
-  'Psychology',
-  'History & Economics',
-  'Environment',
-  'Literature & Culture',
-  'Philosophy',
+  ...READING_CATEGORIES.filter((c) => c !== 'Custom'),
 ];
 
 export function ImportPassageModal({

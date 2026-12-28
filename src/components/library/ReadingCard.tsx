@@ -1,15 +1,16 @@
 import {
   ArrowRight,
   BookOpen,
-  Brain,
   CheckCircle2,
   Clock,
   Cpu,
   FileText,
+  FlaskConical,
+  Globe,
+  HeartPulse,
   Landmark,
   Leaf,
-  Library,
-  Sparkles,
+  Lightbulb,
   Target,
   Trash2,
 } from 'lucide-react';
@@ -34,12 +35,14 @@ interface ReadingCardProps {
 }
 
 const CATEGORY_ICONS: Record<PassageCategory, typeof Cpu> = {
-  'Science & Tech': Cpu,
-  Psychology: Brain,
-  'History & Economics': Landmark,
+  Science: FlaskConical,
+  Technology: Cpu,
+  History: Landmark,
+  Literature: BookOpen,
   Environment: Leaf,
-  'Literature & Culture': Library,
-  Philosophy: Sparkles,
+  Culture: Globe,
+  Health: HeartPulse,
+  'General Knowledge': Lightbulb,
   Custom: FileText,
 };
 
