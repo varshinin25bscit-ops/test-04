@@ -150,10 +150,11 @@ export function App() {
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {activeView === 'dashboard' && (
             <DashboardView
-              userName={auth.user?.fullName}
+              user={auth.user}
               passages={store.allPassages}
               passageProgress={store.state.passageProgress}
               quizAttempts={store.state.quizAttempts}
+              dailyActivity={store.state.dailyActivity}
               dailyGoalMinutes={store.state.dailyGoalMinutes}
               metrics={store.metrics}
               onOpenPassage={handleOpenPassage}
