@@ -1,27 +1,70 @@
-import { useState } from 'react';
-import { AdminDashboardView } from './components/admin/AdminDashboardView';
+import { lazy, Suspense, useState } from 'react';
 import { AuthModal } from './components/auth/AuthModal';
-import { ChallengesView } from './components/challenges/ChallengesView';
-import { DashboardView } from './components/dashboard/DashboardView';
+import { LoadingFallback } from './components/common/LoadingFallback';
+import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { ToastProvider, useToast } from './components/common/ToastProvider';
 import { LandingPage } from './components/landing/LandingPage';
 import { MobileBottomNav, MobileHeader } from './components/layout/MobileNav';
 import { Sidebar } from './components/layout/Sidebar';
 import { ImportPassageModal } from './components/library/ImportPassageModal';
-import { LibraryView } from './components/library/LibraryView';
-import { ProfileView } from './components/profile/ProfileView';
-import { ProgressView } from './components/progress/ProgressView';
-import { QuizResultsView } from './components/quiz/QuizResultsView';
-import { ReaderView } from './components/reader/ReaderView';
-import { VocabularyView } from './components/vocabulary/VocabularyView';
 import { useAuth } from './hooks/useAuth';
 import { useReadoraStore } from './hooks/useReadoraStore';
 import { useTheme } from './hooks/useTheme';
 import type { AppView, AuthMode } from './types';
 
-export function App() {
+// Lazy-loaded feature routes for fast initial load and smaller bundles
+const DashboardView = lazy(() =>
+  import('./components/dashboard/DashboardView').then((m) => ({
+    default: m.DashboardView,
+  }))
+);
+const LibraryView = lazy(() =>
+  import('./components/library/LibraryView').then((m) => ({
+    default: m.LibraryView,
+  }))
+);
+const ReaderView = lazy(() =>
+  import('./components/reader/ReaderView').then((m) => ({
+    default: m.ReaderView,
+  }))
+);
+const VocabularyView = lazy(() =>
+  import('./components/vocabulary/VocabularyView').then((m) => ({
+    default: m.VocabularyView,
+  }))
+);
+const ChallengesView = lazy(() =>
+  import('./components/challenges/ChallengesView').then((m) => ({
+    default: m.ChallengesView,
+  }))
+);
+const QuizResultsView = lazy(() =>
+  import('./components/quiz/QuizResultsView').then((m) => ({
+    default: m.QuizResultsView,
+  }))
+);
+const ProgressView = lazy(() =>
+  import('./components/progress/ProgressView').then((m) => ({
+    default: m.ProgressView,
+  }))
+);
+const AdminDashboardView = lazy(() =>
+  import('./components/admin/AdminDashboardView').then((m) => ({
+    default: m.AdminDashboardView,
+  }))
+);
+const ProfileView = lazy(() =>
+  import('./components/profile/ProfileView').then((m) => ({
+    default: m.ProfileView,
+  }))
+);
+
+function ReadoraShell() {
   const auth = useAuth();
   const themeState = useTheme();
   const store = useReadoraStore(auth.user?.id);
+  const { notify } = useToast();
+
   const [activeView, setActiveView] = useState<AppView>('landing');
   const [activePassageId, setActivePassageId] = useState<string>(
     () => store.allPassages[0]?.id ?? 'biomimicry-cities'
@@ -44,6 +87,20 @@ export function App() {
     setActivePassageId(passageId);
     setActiveView('reader');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleToggleBookmark = (passageId: string) => {
+    const wasBookmarked = (store.state.bookmarkedPassageIds ?? []).includes(
+      passageId
+    );
+    store.toggleBookmark(passageId);
+    notify(wasBookmarked ? 'Bookmark removed.' : 'Passage saved to bookmarks.', 'info');
+  };
+
+  const handleToggleFavorite = (passageId: string) => {
+    const wasFavorite = (store.state.favoritePassageIds ?? []).includes(passageId);
+    store.toggleFavorite(passageId);
+    notify(wasFavorite ? 'Removed from favourites.' : 'Added to favourites!', 'success');
   };
 
   const openAuthModal = (mode: AuthMode, redirectTo?: AppView) => {
@@ -83,17 +140,26 @@ export function App() {
       }
       onLogin={async (input) => {
         const res = await auth.login(input);
-        if (res.ok) handleAuthSuccessNavigation();
+        if (res.ok) {
+          notify(`Welcome back, ${res.user.fullName.split(' ')[0]}!`, 'success');
+          handleAuthSuccessNavigation();
+        }
         return res;
       }}
       onSignUp={async (input) => {
         const res = await auth.signUp(input);
-        if (res.ok) handleAuthSuccessNavigation();
+        if (res.ok) {
+          notify('Account created! Welcome to Readora.', 'success');
+          handleAuthSuccessNavigation();
+        }
         return res;
       }}
       onDemoLogin={async () => {
         const res = await auth.loginWithDemo();
-        if (res.ok) handleAuthSuccessNavigation();
+        if (res.ok) {
+          notify('Signed in with Demo Account.', 'success');
+          handleAuthSuccessNavigation();
+        }
         return res;
       }}
       onRequestReset={auth.requestPasswordReset}
@@ -123,7 +189,10 @@ export function App() {
           }}
           onOpenPassage={handleOpenPassage}
           onOpenAuth={(mode) => openAuthModal(mode, 'dashboard')}
-          onLogout={auth.logout}
+          onLogout={() => {
+            auth.logout();
+            notify('You have been logged out.', 'info');
+          }}
         />
         {authModalElement}
       </>
@@ -148,6 +217,7 @@ export function App() {
         onOpenAuth={(mode) => openAuthModal(mode)}
         onLogout={() => {
           auth.logout();
+          notify('Signed out safely.', 'info');
           setActiveView('landing');
         }}
         dueFlashcards={store.metrics.dueFlashcards}
@@ -175,169 +245,226 @@ export function App() {
           tabIndex={-1}
           className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8"
         >
-          {activeView === 'dashboard' && (
-            <DashboardView
-              user={auth.user}
-              passages={store.allPassages}
-              passageProgress={store.state.passageProgress}
-              quizAttempts={store.state.quizAttempts}
-              bookmarkedIds={store.state.bookmarkedPassageIds ?? []}
-              favoriteIds={store.state.favoritePassageIds ?? []}
-              dailyActivity={store.state.dailyActivity}
-              dailyGoalMinutes={store.state.dailyGoalMinutes}
-              metrics={store.metrics}
-              onOpenPassage={handleOpenPassage}
-              onNavigate={setActiveView}
-              onOpenImport={() => setShowImportModal(true)}
-            />
-          )}
-
-          {activeView === 'library' && (
-            <LibraryView
-              passages={store.allPassages}
-              passageProgress={store.state.passageProgress}
-              quizAttempts={store.state.quizAttempts}
-              bookmarkedIds={store.state.bookmarkedPassageIds ?? []}
-              favoriteIds={store.state.favoritePassageIds ?? []}
-              onToggleBookmark={store.toggleBookmark}
-              onToggleFavorite={store.toggleFavorite}
-              onOpenPassage={handleOpenPassage}
-              onDeleteCustomPassage={(id) => {
-                store.deleteCustomPassage(id);
-                if (activePassageId === id && store.allPassages.length > 1) {
-                  const fallback = store.allPassages.find((p) => p.id !== id);
-                  if (fallback) setActivePassageId(fallback.id);
-                }
-              }}
-              onOpenImport={() => setShowImportModal(true)}
-            />
-          )}
-
-          {activeView === 'reader' && activePassage && (() => {
-            const currentIdx = store.allPassages.findIndex(
-              (p) => p.id === activePassage.id
-            );
-            const previousPassage =
-              currentIdx > 0 ? store.allPassages[currentIdx - 1] : undefined;
-            const nextPassage =
-              currentIdx >= 0 && currentIdx < store.allPassages.length - 1
-                ? store.allPassages[currentIdx + 1]
-                : undefined;
-
-            return (
-              <ReaderView
-                passage={activePassage}
-                previousPassage={previousPassage}
-                nextPassage={nextPassage}
-                onSelectPassage={handleOpenPassage}
-                progress={store.state.passageProgress[activePassage.id]}
-                highlights={store.state.highlights}
-                quizAttempt={store.state.quizAttempts[activePassage.id]}
-                summaryDraft={store.state.summaries[activePassage.id]}
-                flashcards={store.state.flashcards}
-                readerSettings={store.state.readerSettings}
-                onBackToLibrary={() => setActiveView('library')}
-                onRecordTick={store.recordReadingTick}
-                onMarkFinished={store.markPassageReadCompleted}
-                isBookmarked={(store.state.bookmarkedPassageIds ?? []).includes(activePassage.id)}
-                isFavorite={(store.state.favoritePassageIds ?? []).includes(activePassage.id)}
-                onToggleBookmark={store.toggleBookmark}
-                onToggleFavorite={store.toggleFavorite}
-                onUpdateSettings={store.updateReaderSettings}
-                onAddHighlight={store.addHighlight}
-                onUpdateHighlightNote={store.updateHighlightNote}
-                onDeleteHighlight={store.deleteHighlight}
-                onSelectQuizAnswer={store.selectQuizAnswer}
-                onSubmitQuiz={store.submitQuiz}
-                onResetQuiz={store.resetQuiz}
-                onSaveSummaryDraft={store.saveSummaryDraft}
-                onSaveVocabToDeck={store.saveVocabToDeck}
+          <Suspense fallback={<LoadingFallback />}>
+            {activeView === 'dashboard' && (
+              <DashboardView
+                user={auth.user}
+                passages={store.allPassages}
+                passageProgress={store.state.passageProgress}
+                quizAttempts={store.state.quizAttempts}
+                bookmarkedIds={store.state.bookmarkedPassageIds ?? []}
+                favoriteIds={store.state.favoritePassageIds ?? []}
+                dailyActivity={store.state.dailyActivity}
+                dailyGoalMinutes={store.state.dailyGoalMinutes}
+                metrics={store.metrics}
+                onOpenPassage={handleOpenPassage}
+                onNavigate={setActiveView}
+                onOpenImport={() => setShowImportModal(true)}
               />
-            );
-          })()}
+            )}
 
-          {activeView === 'vocabulary' && (
-            <VocabularyView
-              flashcards={store.state.flashcards}
-              onSaveWord={store.saveVocabToDeck}
-              onRemoveCard={store.removeFlashcard}
-              onRateCard={store.reviewFlashcard}
-            />
-          )}
+            {activeView === 'library' && (
+              <LibraryView
+                passages={store.allPassages}
+                passageProgress={store.state.passageProgress}
+                quizAttempts={store.state.quizAttempts}
+                bookmarkedIds={store.state.bookmarkedPassageIds ?? []}
+                favoriteIds={store.state.favoritePassageIds ?? []}
+                onToggleBookmark={handleToggleBookmark}
+                onToggleFavorite={handleToggleFavorite}
+                onOpenPassage={handleOpenPassage}
+                onDeleteCustomPassage={(id) => {
+                  store.deleteCustomPassage(id);
+                  notify('Custom passage deleted.', 'info');
+                  if (activePassageId === id && store.allPassages.length > 1) {
+                    const fallback = store.allPassages.find((p) => p.id !== id);
+                    if (fallback) setActivePassageId(fallback.id);
+                  }
+                }}
+                onOpenImport={() => setShowImportModal(true)}
+              />
+            )}
 
-          {activeView === 'challenges' && (
-            <ChallengesView
-              totalPoints={store.metrics.totalPoints}
-              streakDays={store.metrics.streakDays}
-              learnerLevel={store.metrics.learnerLevel}
-              dailyChallenges={store.metrics.dailyChallenges}
-              achievementBadges={store.metrics.achievementBadges}
-              claimedRewards={store.state.claimedRewards ?? {}}
-              onClaimReward={store.claimReward}
-              onNavigate={setActiveView}
-            />
-          )}
+            {activeView === 'reader' && activePassage && (() => {
+              const currentIdx = store.allPassages.findIndex(
+                (p) => p.id === activePassage.id
+              );
+              const previousPassage =
+                currentIdx > 0 ? store.allPassages[currentIdx - 1] : undefined;
+              const nextPassage =
+                currentIdx >= 0 && currentIdx < store.allPassages.length - 1
+                  ? store.allPassages[currentIdx + 1]
+                  : undefined;
 
-          {activeView === 'quiz-results' && (
-            <QuizResultsView
-              passages={store.allPassages}
-              quizAttempts={store.state.quizAttempts}
-              initialPassageId={quizResultPassageId}
-              onOpenPassage={handleOpenPassage}
-              onRetakeQuiz={(id) => store.resetQuiz(id)}
-            />
-          )}
+              return (
+                <ReaderView
+                  passage={activePassage}
+                  previousPassage={previousPassage}
+                  nextPassage={nextPassage}
+                  onSelectPassage={handleOpenPassage}
+                  progress={store.state.passageProgress[activePassage.id]}
+                  highlights={store.state.highlights}
+                  quizAttempt={store.state.quizAttempts[activePassage.id]}
+                  summaryDraft={store.state.summaries[activePassage.id]}
+                  flashcards={store.state.flashcards}
+                  readerSettings={store.state.readerSettings}
+                  onBackToLibrary={() => setActiveView('library')}
+                  onRecordTick={store.recordReadingTick}
+                  onMarkFinished={(p, secs) => {
+                    store.markPassageReadCompleted(p, secs);
+                    notify('Reading completed! Progress saved.', 'success');
+                  }}
+                  isBookmarked={(store.state.bookmarkedPassageIds ?? []).includes(
+                    activePassage.id
+                  )}
+                  isFavorite={(store.state.favoritePassageIds ?? []).includes(
+                    activePassage.id
+                  )}
+                  onToggleBookmark={handleToggleBookmark}
+                  onToggleFavorite={handleToggleFavorite}
+                  onUpdateSettings={store.updateReaderSettings}
+                  onAddHighlight={(payload) => {
+                    store.addHighlight(payload);
+                    notify('Highlight saved to notes.', 'success');
+                  }}
+                  onUpdateHighlightNote={store.updateHighlightNote}
+                  onDeleteHighlight={store.deleteHighlight}
+                  onSelectQuizAnswer={store.selectQuizAnswer}
+                  onSubmitQuiz={(p) => {
+                    store.submitQuiz(p);
+                    notify('Quiz score saved! View full report in Quiz Results.', 'success');
+                  }}
+                  onResetQuiz={store.resetQuiz}
+                  onSaveSummaryDraft={store.saveSummaryDraft}
+                  onSaveVocabToDeck={(term) => {
+                    store.saveVocabToDeck(term);
+                    notify(`"${term.word}" added to flashcard deck.`, 'success');
+                  }}
+                />
+              );
+            })()}
 
-          {activeView === 'progress' && (
-            <ProgressView
-              state={store.state}
-              passages={store.allPassages}
-              milestones={store.metrics.milestones}
-              metrics={store.metrics}
-              onSetDailyGoal={store.setDailyGoalMinutes}
-              onOpenQuizResults={(passageId) => {
-                setQuizResultPassageId(passageId);
-                setActiveView('quiz-results');
-              }}
-              onResetProgress={store.resetAllProgress}
-            />
-          )}
+            {activeView === 'vocabulary' && (
+              <VocabularyView
+                flashcards={store.state.flashcards}
+                onSaveWord={(term) => {
+                  store.saveVocabToDeck(term);
+                  notify(`"${term.word}" saved to deck.`, 'success');
+                }}
+                onRemoveCard={store.removeFlashcard}
+                onRateCard={store.reviewFlashcard}
+              />
+            )}
 
-          {activeView === 'admin' && (
-            <AdminDashboardView
-              passages={store.allPassages}
-              milestones={store.metrics.milestones}
-              onSavePassage={store.savePassageAdmin}
-              onDeletePassage={(id) => {
-                store.deletePassageAdmin(id);
-                if (activePassageId === id && store.allPassages.length > 1) {
-                  const fallback = store.allPassages.find((p) => p.id !== id);
-                  if (fallback) setActivePassageId(fallback.id);
-                }
-              }}
-              onSaveMilestone={store.saveMilestoneAdmin}
-              onDeleteMilestone={store.deleteMilestoneAdmin}
-            />
-          )}
+            {activeView === 'challenges' && (
+              <ChallengesView
+                totalPoints={store.metrics.totalPoints}
+                streakDays={store.metrics.streakDays}
+                learnerLevel={store.metrics.learnerLevel}
+                dailyChallenges={store.metrics.dailyChallenges}
+                achievementBadges={store.metrics.achievementBadges}
+                claimedRewards={store.state.claimedRewards ?? {}}
+                onClaimReward={(key, pts) => {
+                  store.claimReward(key, pts);
+                  notify(`Reward claimed! +${pts} XP added.`, 'success');
+                }}
+                onNavigate={setActiveView}
+              />
+            )}
 
-          {activeView === 'profile' && (
-            <ProfileView
-              user={auth.user}
-              metrics={store.metrics}
-              onOpenAuth={(mode) => openAuthModal(mode)}
-              onUpdateProfile={auth.updateProfile}
-              onChangePassword={auth.changePassword}
-              onLogout={() => {
-                auth.logout();
-                setActiveView('landing');
-              }}
-              onDeleteAccount={async (pw) => {
-                const res = await auth.deleteAccount(pw);
-                if (res.ok) setActiveView('landing');
-                return res;
-              }}
-            />
-          )}
+            {activeView === 'quiz-results' && (
+              <QuizResultsView
+                passages={store.allPassages}
+                quizAttempts={store.state.quizAttempts}
+                initialPassageId={quizResultPassageId}
+                onOpenPassage={handleOpenPassage}
+                onRetakeQuiz={(id) => {
+                  store.resetQuiz(id);
+                  notify('Quiz reset — ready for a fresh attempt!', 'info');
+                }}
+              />
+            )}
+
+            {activeView === 'progress' && (
+              <ProgressView
+                state={store.state}
+                passages={store.allPassages}
+                milestones={store.metrics.milestones}
+                metrics={store.metrics}
+                onSetDailyGoal={store.setDailyGoalMinutes}
+                onOpenQuizResults={(passageId) => {
+                  setQuizResultPassageId(passageId);
+                  setActiveView('quiz-results');
+                }}
+                onResetProgress={() => {
+                  store.resetAllProgress();
+                  notify('Study progress has been reset.', 'info');
+                }}
+              />
+            )}
+
+            {activeView === 'admin' && (
+              <ProtectedRoute
+                isAuthenticated={auth.isAuthenticated}
+                title="Admin Dashboard Protected"
+                description="Sign in to your Readora account to add, edit, delete, and manage reading passages, comprehension questions, and learning milestones."
+                onLogin={() => openAuthModal('login', 'admin')}
+                onSignUp={() => openAuthModal('signup', 'admin')}
+              >
+                <AdminDashboardView
+                  passages={store.allPassages}
+                  milestones={store.metrics.milestones}
+                  onSavePassage={(p, isNew) => {
+                    store.savePassageAdmin(p, isNew);
+                    notify(isNew ? 'Passage created!' : 'Passage updated.', 'success');
+                  }}
+                  onDeletePassage={(id) => {
+                    store.deletePassageAdmin(id);
+                    notify('Passage deleted.', 'info');
+                    if (activePassageId === id && store.allPassages.length > 1) {
+                      const fallback = store.allPassages.find((p) => p.id !== id);
+                      if (fallback) setActivePassageId(fallback.id);
+                    }
+                  }}
+                  onSaveMilestone={(m) => {
+                    store.saveMilestoneAdmin(m);
+                    notify('Learning milestone saved.', 'success');
+                  }}
+                  onDeleteMilestone={(id) => {
+                    store.deleteMilestoneAdmin(id);
+                    notify('Milestone removed.', 'info');
+                  }}
+                />
+              </ProtectedRoute>
+            )}
+
+            {activeView === 'profile' && (
+              <ProfileView
+                user={auth.user}
+                metrics={store.metrics}
+                onOpenAuth={(mode) => openAuthModal(mode)}
+                onUpdateProfile={(patch) => {
+                  const res = auth.updateProfile(patch);
+                  if (res.ok) notify('Profile updated.', 'success');
+                  return res;
+                }}
+                onChangePassword={auth.changePassword}
+                onLogout={() => {
+                  auth.logout();
+                  notify('Logged out successfully.', 'info');
+                  setActiveView('landing');
+                }}
+                onDeleteAccount={async (pw) => {
+                  const res = await auth.deleteAccount(pw);
+                  if (res.ok) {
+                    notify('Account permanently deleted.', 'info');
+                    setActiveView('landing');
+                  }
+                  return res;
+                }}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
 
@@ -353,12 +480,21 @@ export function App() {
         onClose={() => setShowImportModal(false)}
         onImport={(input) => {
           const created = store.importCustomPassage(input);
+          notify('Custom passage imported!', 'success');
           handleOpenPassage(created.id);
         }}
       />
 
       {authModalElement}
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <ToastProvider>
+      <ReadoraShell />
+    </ToastProvider>
   );
 }
 

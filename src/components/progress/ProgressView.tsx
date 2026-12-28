@@ -24,6 +24,7 @@ import { triggerDownload } from '../../utils/exportNotes';
 import { getLastNDays } from '../../utils/readingMetrics';
 import { getQuizScoreRecords } from '../../utils/studentDashboard';
 import { Badge } from '../common/Badge';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { SkillMasteryBars } from '../dashboard/SkillMasteryBars';
 import { PageHeader } from '../layout/PageHeader';
 
@@ -540,39 +541,30 @@ export function ProgressView({
         </div>
 
         <div>
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset Study Data
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-rose-700">Reset all progress?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  onResetProgress();
-                  setConfirmReset(false);
-                }}
-                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-600"
-              >
-                Cancel
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset Study Data
+          </button>
         </div>
       </section>
+
+      <ConfirmDialog
+        isOpen={confirmReset}
+        title="Reset all study progress?"
+        description="This will clear your reading history, quiz scores, highlights, summaries, bookmarks, and daily streak for this profile. This action cannot be undone."
+        confirmLabel="Yes, Reset Data"
+        cancelLabel="Keep Progress"
+        destructive
+        onConfirm={() => {
+          onResetProgress();
+          setConfirmReset(false);
+        }}
+        onCancel={() => setConfirmReset(false)}
+      />
     </div>
   );
 }
