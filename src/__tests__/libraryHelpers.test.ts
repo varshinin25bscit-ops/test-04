@@ -79,6 +79,32 @@ describe('Reading library helpers', () => {
     expect(byVocab.length).toBe(1);
     expect(byVocab[0].id).toBe('biomimicry-cities');
 
+    // Multi-word full-text & synonym search
+    const byFullText = filterAndSortPassages({
+      passages: CURATED_PASSAGES,
+      passageProgress: {},
+      search: 'greenwich longitude',
+      category: 'All',
+      difficulty: 'All',
+      status: 'All',
+      readTime: 'quick',
+      sortBy: 'recommended',
+    });
+    expect(byFullText.length).toBe(1);
+    expect(byFullText[0].id).toBe('time-zones-world');
+
+    const bySynonym = filterAndSortPassages({
+      passages: CURATED_PASSAGES,
+      passageProgress: {},
+      search: 'homeostasis',
+      category: 'All',
+      difficulty: 'All',
+      status: 'All',
+      readTime: 'all',
+      sortBy: 'recommended',
+    });
+    expect(bySynonym.some((p) => p.id === 'biomimicry-cities')).toBe(true);
+
     const byShortest = filterAndSortPassages({
       passages: CURATED_PASSAGES,
       passageProgress: {},

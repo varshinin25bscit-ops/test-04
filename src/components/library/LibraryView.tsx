@@ -9,6 +9,7 @@ import {
   Search,
   Sparkles,
   Target,
+  X,
 } from 'lucide-react';
 import type {
   DifficultyLevel,
@@ -51,6 +52,22 @@ const DIFFICULTIES: Array<'All' | DifficultyLevel> = [
   'Beginner',
   'Intermediate',
   'Advanced',
+];
+
+const READ_TIME_OPTIONS: Array<{ id: ReadTimeFilter; label: string }> = [
+  { id: 'all', label: 'Any' },
+  { id: 'quick', label: '≤ 4m' },
+  { id: 'standard', label: '5–6m' },
+  { id: 'deep', label: '7m+' },
+];
+
+const SUGGESTED_KEYWORDS = [
+  'biomimicry',
+  'sleep',
+  'climate',
+  'memory',
+  'time',
+  'algorithms',
 ];
 
 export function LibraryView({
@@ -265,24 +282,22 @@ export function LibraryView({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search titles, topics, authors, or vocabulary words..."
-              className="w-full rounded-xl border border-zinc-200 bg-[#FAF8F5]/70 py-2.5 pr-4 pl-10 text-sm text-zinc-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+              placeholder="Search titles, topics, keywords, passages, or vocabulary..."
+              className="w-full rounded-xl border border-zinc-200 bg-[#FAF8F5]/70 py-2.5 pr-9 pl-10 text-sm text-zinc-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-800"
+                aria-label="Clear search query"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter by reading time"
-              value={readTime}
-              onChange={(e) => setReadTime(e.target.value as ReadTimeFilter)}
-              className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 outline-none focus:border-indigo-500"
-            >
-              <option value="all">Any Read Time</option>
-              <option value="quick">Quick (≤ 4 min)</option>
-              <option value="standard">Standard (5–6 min)</option>
-              <option value="deep">Deep Read (7+ min)</option>
-            </select>
-
             <select
               aria-label="Filter by status"
               value={selectedStatus}
@@ -376,29 +391,79 @@ export function LibraryView({
             })}
           </div>
 
-          {/* Difficulty Pills + Active Count */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                Level:
-              </span>
-              {DIFFICULTIES.map((level) => {
-                const active = selectedDifficulty === level;
-                return (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => setSelectedDifficulty(level)}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-                      active
-                        ? 'border-zinc-900 bg-zinc-900 text-white'
-                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
-                    }`}
-                  >
-                    {level === 'All' ? 'All Levels' : level}
-                  </button>
-                );
-              })}
+          {/* Suggested Keywords */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+              Keywords:
+            </span>
+            {SUGGESTED_KEYWORDS.map((kw) => {
+              const active = search.trim().toLowerCase() === kw;
+              return (
+                <button
+                  key={kw}
+                  type="button"
+                  onClick={() => setSearch(active ? '' : kw)}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                    active
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-800'
+                      : 'border-zinc-200 bg-[#FAF8F5] text-zinc-600 hover:border-indigo-300 hover:text-indigo-700'
+                  }`}
+                >
+                  #{kw}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Difficulty Pills + Reading Time Pills + Active Count */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                  Level:
+                </span>
+                {DIFFICULTIES.map((level) => {
+                  const active = selectedDifficulty === level;
+                  return (
+                    <button
+                      key={level}
+                      type="button"
+                      onClick={() => setSelectedDifficulty(level)}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? 'border-zinc-900 bg-zinc-900 text-white'
+                          : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
+                      }`}
+                    >
+                      {level === 'All' ? 'All Levels' : level}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                  <Clock className="h-3 w-3" />
+                  Time:
+                </span>
+                {READ_TIME_OPTIONS.map((opt) => {
+                  const active = readTime === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setReadTime(opt.id)}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? 'border-indigo-700 bg-indigo-700 text-white'
+                          : 'border-zinc-200 bg-white text-zinc-600 hover:border-indigo-300 hover:text-indigo-700'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="flex items-center gap-3 text-xs text-zinc-500">
@@ -413,11 +478,70 @@ export function LibraryView({
                   className="inline-flex items-center gap-1 font-semibold text-indigo-700 hover:text-indigo-900"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Clear
+                  Clear all
                 </button>
               )}
             </div>
           </div>
+
+          {/* Active Filter Chips */}
+          {hasActiveFilters && (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-100 pt-2.5">
+              <span className="mr-1 text-[11px] font-semibold text-zinc-400">
+                Active filters:
+              </span>
+              {search.trim() !== '' && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                >
+                  Keyword: “{search.trim()}”
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {selectedCategory !== 'All' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('All')}
+                  className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+                >
+                  Topic: {selectedCategory}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {selectedDifficulty !== 'All' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDifficulty('All')}
+                  className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-800 hover:bg-zinc-200"
+                >
+                  Level: {selectedDifficulty}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {readTime !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setReadTime('all')}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                >
+                  Time: {READ_TIME_OPTIONS.find((o) => o.id === readTime)?.label}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {selectedStatus !== 'All' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedStatus('All')}
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                >
+                  Status: {selectedStatus.replace('_', ' ')}
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

@@ -251,6 +251,7 @@ export function filterAndSortPassages(input: {
   } = input;
 
   const query = search.trim().toLowerCase();
+  const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
 
   const filtered = passages.filter((p) => {
     if (category !== 'All' && p.category !== category) return false;
@@ -260,14 +261,23 @@ export function filterAndSortPassages(input: {
     const currentStatus = passageProgress[p.id]?.status ?? 'new';
     if (status !== 'All' && currentStatus !== status) return false;
 
-    if (!query) return true;
-    return (
-      p.title.toLowerCase().includes(query) ||
-      p.subtitle.toLowerCase().includes(query) ||
-      p.author.toLowerCase().includes(query) ||
-      p.category.toLowerCase().includes(query) ||
-      p.vocabulary.some((v) => v.word.toLowerCase().includes(query))
-    );
+    if (tokens.length === 0) return true;
+
+    const searchableText = [
+      p.title,
+      p.subtitle,
+      p.author,
+      p.category,
+      p.difficulty,
+      p.cefr,
+      ...p.paragraphs,
+      ...p.keyTakeaways,
+      ...p.vocabulary.flatMap((v) => [v.word, v.definition, ...v.synonyms]),
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    return tokens.every((token) => searchableText.includes(token));
   });
 
   const sorted = [...filtered];
