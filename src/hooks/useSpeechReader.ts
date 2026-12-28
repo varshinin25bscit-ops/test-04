@@ -18,11 +18,11 @@ export function useSpeechReader() {
     setActiveParagraphIndex(null);
   }, []);
 
-  const speakWord = useCallback((word: string) => {
+  const speakWord = useCallback((word: string, customRate = 0.95) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(word);
-    utterance.rate = 0.95;
+    utterance.rate = customRate;
     utterance.lang = 'en-US';
     window.speechSynthesis.speak(utterance);
   }, []);
