@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { AdminDashboardView } from './components/admin/AdminDashboardView';
 import { AuthModal } from './components/auth/AuthModal';
+import { ChallengesView } from './components/challenges/ChallengesView';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { LandingPage } from './components/landing/LandingPage';
 import { MobileBottomNav, MobileHeader } from './components/layout/MobileNav';
@@ -8,6 +10,7 @@ import { ImportPassageModal } from './components/library/ImportPassageModal';
 import { LibraryView } from './components/library/LibraryView';
 import { ProfileView } from './components/profile/ProfileView';
 import { ProgressView } from './components/progress/ProgressView';
+import { QuizResultsView } from './components/quiz/QuizResultsView';
 import { ReaderView } from './components/reader/ReaderView';
 import { VocabularyView } from './components/vocabulary/VocabularyView';
 import { useAuth } from './hooks/useAuth';
@@ -20,6 +23,9 @@ export function App() {
   const [activeView, setActiveView] = useState<AppView>('landing');
   const [activePassageId, setActivePassageId] = useState<string>(
     () => store.allPassages[0]?.id ?? 'biomimicry-cities'
+  );
+  const [quizResultPassageId, setQuizResultPassageId] = useState<string | undefined>(
+    undefined
   );
   const [showImportModal, setShowImportModal] = useState(false);
   const [authModal, setAuthModal] = useState<{ open: boolean; mode: AuthMode }>({
@@ -238,13 +244,58 @@ export function App() {
             />
           )}
 
+          {activeView === 'challenges' && (
+            <ChallengesView
+              totalPoints={store.metrics.totalPoints}
+              streakDays={store.metrics.streakDays}
+              learnerLevel={store.metrics.learnerLevel}
+              dailyChallenges={store.metrics.dailyChallenges}
+              achievementBadges={store.metrics.achievementBadges}
+              claimedRewards={store.state.claimedRewards ?? {}}
+              onClaimReward={store.claimReward}
+              onNavigate={setActiveView}
+            />
+          )}
+
+          {activeView === 'quiz-results' && (
+            <QuizResultsView
+              passages={store.allPassages}
+              quizAttempts={store.state.quizAttempts}
+              initialPassageId={quizResultPassageId}
+              onOpenPassage={handleOpenPassage}
+              onRetakeQuiz={(id) => store.resetQuiz(id)}
+            />
+          )}
+
           {activeView === 'progress' && (
             <ProgressView
               state={store.state}
               passages={store.allPassages}
+              milestones={store.metrics.milestones}
               metrics={store.metrics}
               onSetDailyGoal={store.setDailyGoalMinutes}
+              onOpenQuizResults={(passageId) => {
+                setQuizResultPassageId(passageId);
+                setActiveView('quiz-results');
+              }}
               onResetProgress={store.resetAllProgress}
+            />
+          )}
+
+          {activeView === 'admin' && (
+            <AdminDashboardView
+              passages={store.allPassages}
+              milestones={store.metrics.milestones}
+              onSavePassage={store.savePassageAdmin}
+              onDeletePassage={(id) => {
+                store.deletePassageAdmin(id);
+                if (activePassageId === id && store.allPassages.length > 1) {
+                  const fallback = store.allPassages.find((p) => p.id !== id);
+                  if (fallback) setActivePassageId(fallback.id);
+                }
+              }}
+              onSaveMilestone={store.saveMilestoneAdmin}
+              onDeleteMilestone={store.deleteMilestoneAdmin}
             />
           )}
 

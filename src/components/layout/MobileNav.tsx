@@ -3,9 +3,9 @@ import {
   BookOpen,
   Compass,
   Flame,
-  Layers,
   LogIn,
   Sparkles,
+  Trophy,
 } from 'lucide-react';
 import type { AppView, UserProfile } from '../../types';
 import { ReadoraLogo } from '../common/ReadoraLogo';
@@ -22,7 +22,7 @@ const ITEMS: Array<{ id: AppView; label: string; icon: typeof Compass }> = [
   { id: 'dashboard', label: 'Today', icon: Compass },
   { id: 'library', label: 'Library', icon: BookOpen },
   { id: 'reader', label: 'Reader', icon: Sparkles },
-  { id: 'vocabulary', label: 'Vocab', icon: Layers },
+  { id: 'challenges', label: 'Goals', icon: Trophy },
   { id: 'progress', label: 'Progress', icon: BarChart3 },
 ];
 

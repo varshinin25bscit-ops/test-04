@@ -1,12 +1,15 @@
 import {
   BarChart3,
   BookOpen,
+  ClipboardCheck,
   Compass,
   Flame,
   Layers,
   LogIn,
   LogOut,
+  ShieldCheck,
   Sparkles,
+  Trophy,
   UserCircle2,
 } from 'lucide-react';
 import type { AppView, UserProfile } from '../../types';
@@ -35,7 +38,10 @@ const NAV_ITEMS: Array<{
   { id: 'library', label: 'Library', icon: BookOpen },
   { id: 'reader', label: 'Studio Reader', icon: Sparkles },
   { id: 'vocabulary', label: 'Vocabulary', icon: Layers },
+  { id: 'challenges', label: 'Challenges', icon: Trophy },
+  { id: 'quiz-results', label: 'Quiz Results', icon: ClipboardCheck },
   { id: 'progress', label: 'Progress', icon: BarChart3 },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck },
   { id: 'profile', label: 'Profile', icon: UserCircle2 },
 ];
 

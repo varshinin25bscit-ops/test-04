@@ -4,7 +4,10 @@ export type AppView =
   | 'library'
   | 'reader'
   | 'vocabulary'
+  | 'challenges'
+  | 'quiz-results'
   | 'progress'
+  | 'admin'
   | 'profile';
 
 export type AuthMode = 'login' | 'signup' | 'forgot-password';
@@ -187,8 +190,30 @@ export interface ReaderSettings {
   showVocabUnderlines: boolean;
 }
 
+export type MilestoneMetric =
+  | 'mastered_passages'
+  | 'minutes_read'
+  | 'highlights'
+  | 'summaries'
+  | 'flashcards'
+  | 'quizzes_passed'
+  | 'streak_days'
+  | 'points';
+
+export interface LearningMilestone {
+  id: string;
+  title: string;
+  description: string;
+  metric: MilestoneMetric;
+  target: number;
+  pointsReward: number;
+  isCustom?: boolean;
+}
+
 export interface ReadoraState {
   customPassages: Passage[];
+  editedCuratedPassages?: Record<string, Passage>;
+  deletedCuratedPassageIds?: string[];
   passageProgress: Record<string, PassageProgress>;
   bookmarkedPassageIds: string[];
   favoritePassageIds: string[];
@@ -199,4 +224,8 @@ export interface ReadoraState {
   dailyActivity: Record<string, DailyActivity>;
   dailyGoalMinutes: number;
   readerSettings: ReaderSettings;
+  claimedRewards?: Record<string, string>;
+  bonusPoints?: number;
+  customMilestones?: LearningMilestone[];
+  deletedDefaultMilestoneIds?: string[];
 }

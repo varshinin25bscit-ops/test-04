@@ -5,6 +5,7 @@ import type {
   DailyActivity,
   FlashcardItem,
   HighlightColor,
+  LearningMilestone,
   Passage,
   PassageCategory,
   PassageProgress,
@@ -15,6 +16,14 @@ import type {
   TextHighlight,
   VocabTerm,
 } from '../types';
+import {
+  calculateBasePoints,
+  DEFAULT_MILESTONES,
+  getAchievementBadges,
+  getActiveMilestones,
+  getDailyChallenges,
+  getLearnerLevel,
+} from '../utils/challenges';
 import {
   calculateStreakDays,
   calculateWpm,
@@ -45,6 +54,8 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
 function createInitialState(): ReadoraState {
   return {
     customPassages: [],
+    editedCuratedPassages: {},
+    deletedCuratedPassageIds: [],
     passageProgress: {},
     bookmarkedPassageIds: [],
     favoritePassageIds: [],
@@ -55,6 +66,10 @@ function createInitialState(): ReadoraState {
     dailyActivity: {},
     dailyGoalMinutes: 20,
     readerSettings: DEFAULT_READER_SETTINGS,
+    claimedRewards: {},
+    bonusPoints: 0,
+    customMilestones: [],
+    deletedDefaultMilestoneIds: [],
   };
 }
 
@@ -75,10 +90,18 @@ export function useReadoraStore(storageScopeId?: string) {
     createInitialState()
   );
 
-  const allPassages = useMemo<Passage[]>(
-    () => [...state.customPassages, ...CURATED_PASSAGES],
-    [state.customPassages]
-  );
+  const allPassages = useMemo<Passage[]>(() => {
+    const deletedSet = new Set(state.deletedCuratedPassageIds ?? []);
+    const editedMap = state.editedCuratedPassages ?? {};
+    const curated = CURATED_PASSAGES.filter((p) => !deletedSet.has(p.id)).map(
+      (p) => editedMap[p.id] ?? p
+    );
+    return [...state.customPassages, ...curated];
+  }, [
+    state.customPassages,
+    state.deletedCuratedPassageIds,
+    state.editedCuratedPassages,
+  ]);
 
   const recordReadingTick = useCallback((passageId: string, deltaSeconds: number) => {
     if (deltaSeconds <= 0) return;
@@ -462,6 +485,129 @@ export function useReadoraStore(storageScopeId?: string) {
     [setState]
   );
 
+  const claimReward = useCallback(
+    (rewardKey: string, points: number) => {
+      if (!rewardKey || points <= 0) return;
+      setState((prev) => {
+        const claimed = prev.claimedRewards ?? {};
+        if (claimed[rewardKey]) return prev;
+        return {
+          ...prev,
+          claimedRewards: {
+            ...claimed,
+            [rewardKey]: new Date().toISOString(),
+          },
+          bonusPoints: (prev.bonusPoints ?? 0) + points,
+        };
+      });
+    },
+    [setState]
+  );
+
+  const savePassageAdmin = useCallback(
+    (passage: Passage, isNew: boolean) => {
+      setState((prev) => {
+        if (isNew) {
+          return {
+            ...prev,
+            customPassages: [
+              { ...passage, isCustom: true, createdAt: new Date().toISOString() },
+              ...prev.customPassages,
+            ],
+          };
+        }
+        const isCustom = prev.customPassages.some((p) => p.id === passage.id);
+        if (isCustom) {
+          return {
+            ...prev,
+            customPassages: prev.customPassages.map((p) =>
+              p.id === passage.id ? passage : p
+            ),
+          };
+        }
+        return {
+          ...prev,
+          editedCuratedPassages: {
+            ...(prev.editedCuratedPassages ?? {}),
+            [passage.id]: passage,
+          },
+        };
+      });
+    },
+    [setState]
+  );
+
+  const deletePassageAdmin = useCallback(
+    (passageId: string) => {
+      setState((prev) => {
+        const isCustom = prev.customPassages.some((p) => p.id === passageId);
+        const deletedCurated = new Set(prev.deletedCuratedPassageIds ?? []);
+        if (!isCustom) {
+          deletedCurated.add(passageId);
+        }
+        return {
+          ...prev,
+          customPassages: prev.customPassages.filter((p) => p.id !== passageId),
+          deletedCuratedPassageIds: Array.from(deletedCurated),
+          bookmarkedPassageIds: (prev.bookmarkedPassageIds ?? []).filter(
+            (id) => id !== passageId
+          ),
+          favoritePassageIds: (prev.favoritePassageIds ?? []).filter(
+            (id) => id !== passageId
+          ),
+        };
+      });
+    },
+    [setState]
+  );
+
+  const saveMilestoneAdmin = useCallback(
+    (milestone: LearningMilestone) => {
+      setState((prev) => {
+        const isDefault = DEFAULT_MILESTONES.some((m) => m.id === milestone.id);
+        const existingCustom = prev.customMilestones ?? [];
+        if (isDefault) {
+          const withoutDefault = new Set(prev.deletedDefaultMilestoneIds ?? []);
+          withoutDefault.add(milestone.id);
+          return {
+            ...prev,
+            deletedDefaultMilestoneIds: Array.from(withoutDefault),
+            customMilestones: [
+              { ...milestone, isCustom: true },
+              ...existingCustom.filter((m) => m.id !== milestone.id),
+            ],
+          };
+        }
+        const exists = existingCustom.some((m) => m.id === milestone.id);
+        return {
+          ...prev,
+          customMilestones: exists
+            ? existingCustom.map((m) => (m.id === milestone.id ? milestone : m))
+            : [{ ...milestone, isCustom: true }, ...existingCustom],
+        };
+      });
+    },
+    [setState]
+  );
+
+  const deleteMilestoneAdmin = useCallback(
+    (milestoneId: string) => {
+      setState((prev) => {
+        const isDefault = DEFAULT_MILESTONES.some((m) => m.id === milestoneId);
+        const nextDeletedDefaults = new Set(prev.deletedDefaultMilestoneIds ?? []);
+        if (isDefault) nextDeletedDefaults.add(milestoneId);
+        return {
+          ...prev,
+          deletedDefaultMilestoneIds: Array.from(nextDeletedDefaults),
+          customMilestones: (prev.customMilestones ?? []).filter(
+            (m) => m.id !== milestoneId
+          ),
+        };
+      });
+    },
+    [setState]
+  );
+
   const updateReaderSettings = useCallback(
     (patch: Partial<ReaderSettings>) => {
       setState((prev) => ({
@@ -566,6 +712,12 @@ export function useReadoraStore(storageScopeId?: string) {
       favoriteIds.includes(p.id)
     ).length;
 
+    const totalPoints = calculateBasePoints(state, allPassages);
+    const learnerLevel = getLearnerLevel(totalPoints);
+    const dailyChallenges = getDailyChallenges(state);
+    const achievementBadges = getAchievementBadges(state, allPassages);
+    const milestones = getActiveMilestones(state);
+
     return {
       todayMinutes: Number(today.minutesRead.toFixed(1)),
       streakDays,
@@ -581,16 +733,13 @@ export function useReadoraStore(storageScopeId?: string) {
       totalMinutesRead,
       bookmarkedCount,
       favoriteCount,
+      totalPoints,
+      learnerLevel,
+      dailyChallenges,
+      achievementBadges,
+      milestones,
     };
-  }, [
-    allPassages,
-    state.bookmarkedPassageIds,
-    state.dailyActivity,
-    state.favoritePassageIds,
-    state.flashcards,
-    state.passageProgress,
-    state.quizAttempts,
-  ]);
+  }, [allPassages, state]);
 
   return {
     state,
@@ -612,6 +761,11 @@ export function useReadoraStore(storageScopeId?: string) {
     deleteCustomPassage,
     toggleBookmark,
     toggleFavorite,
+    claimReward,
+    savePassageAdmin,
+    deletePassageAdmin,
+    saveMilestoneAdmin,
+    deleteMilestoneAdmin,
     updateReaderSettings,
     setDailyGoalMinutes,
     resetAllProgress,
