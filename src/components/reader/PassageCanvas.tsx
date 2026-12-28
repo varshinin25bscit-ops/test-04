@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Highlighter, MessageSquarePlus, Sparkles } from 'lucide-react';
+import {
+  BookMarked,
+  Clock,
+  FileText,
+  Highlighter,
+  MessageSquarePlus,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 import type {
   HighlightColor,
   Passage,
@@ -8,6 +16,7 @@ import type {
   VocabTerm,
 } from '../../types';
 import { getPassageWordCount } from '../../utils/readingMetrics';
+import { PassageIllustration } from './PassageIllustration';
 
 interface PassageCanvasProps {
   passage: Passage;
@@ -112,6 +121,8 @@ export function PassageCanvas({
     setShowNoteBox(false);
   };
 
+  const isDark = settings.theme === 'dark';
+
   const renderParagraphContent = (text: string, paragraphIndex: number) => {
     const paragraphHighlights = highlights.filter(
       (h) => h.passageId === passage.id && h.paragraphIndex === paragraphIndex
@@ -181,7 +192,7 @@ export function PassageCanvas({
       segments = next;
     });
 
-    // 3. Apply vocabulary underlines if enabled
+    // 3. Apply highlighted vocabulary links if enabled
     if (settings.showVocabUnderlines && passage.vocabulary.length > 0) {
       const vocabMap = new Map(
         passage.vocabulary.map((v) => [v.word.toLowerCase(), v])
@@ -234,6 +245,10 @@ export function PassageCanvas({
         : '';
 
       if (seg.vocab) {
+        const vocabBase = isDark
+          ? 'bg-indigo-500/20 text-indigo-200 border-b-2 border-dotted border-indigo-400 hover:bg-indigo-500/35'
+          : 'bg-indigo-50 text-indigo-950 border-b-2 border-dotted border-indigo-400 hover:bg-indigo-100';
+
         return (
           <button
             key={i}
@@ -242,7 +257,9 @@ export function PassageCanvas({
               e.stopPropagation();
               onSelectVocab(seg.vocab!);
             }}
-            className={`inline cursor-pointer border-b-2 border-dotted border-indigo-400/80 font-medium transition hover:bg-indigo-500/15 ${highlightClass} ${evidenceClass}`}
+            className={`inline cursor-pointer rounded-md px-1 py-0.5 font-semibold transition ${
+              highlightClass || evidenceClass ? `${highlightClass} ${evidenceClass}` : vocabBase
+            }`}
             title={`Click to view definition of "${seg.vocab.word}"`}
           >
             {seg.text}
@@ -267,46 +284,71 @@ export function PassageCanvas({
   };
 
   const wordCount = getPassageWordCount(passage);
-  const isDark = settings.theme === 'dark';
 
   return (
     <article
-      className={`rounded-3xl border px-5 py-7 shadow-xs transition-colors sm:px-10 sm:py-10 ${THEME_CLASSES[settings.theme]}`}
+      className={`rounded-3xl border px-5 py-6 shadow-xs transition-colors sm:px-10 sm:py-9 ${THEME_CLASSES[settings.theme]}`}
     >
       <div className={`mx-auto ${WIDTH_CLASSES[settings.width]}`}>
-        {/* Meta Header */}
+        {/* Bespoke Editorial Illustration */}
+        <PassageIllustration category={passage.category} title={passage.title} />
+
+        {/* Title & Subtitle */}
         <div
           className={`flex flex-wrap items-center gap-2 text-xs font-semibold ${
             isDark ? 'text-indigo-300' : 'text-indigo-700'
           }`}
         >
-          <span>{passage.category}</span>
+          <span>{passage.difficulty}</span>
           <span>·</span>
-          <span>
-            {passage.difficulty} ({passage.cefr})
-          </span>
+          <span>CEFR {passage.cefr}</span>
           <span>·</span>
-          <span>{wordCount} words</span>
-          <span>·</span>
-          <span>~{passage.estimatedMinutes} min read</span>
+          <span>By {passage.author}</span>
         </div>
 
-        <h1 className="font-editorial mt-3 text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="font-editorial mt-2.5 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
           {passage.title}
         </h1>
         <p
-          className={`mt-2.5 text-base leading-relaxed ${
+          className={`mt-3 text-base leading-relaxed sm:text-lg ${
             isDark ? 'text-zinc-300' : 'text-zinc-600'
           }`}
         >
           {passage.subtitle}
         </p>
+
+        {/* Detailed Reading Metrics Strip */}
+        <div
+          className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border px-4 py-3 text-xs font-medium ${
+            isDark
+              ? 'border-zinc-800 bg-zinc-900/70 text-zinc-300'
+              : 'border-zinc-200/80 bg-black/[0.025] text-zinc-600'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <Clock className="h-3.5 w-3.5 text-indigo-500" />
+            Est. {passage.estimatedMinutes} min read
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <FileText className="h-3.5 w-3.5 text-indigo-500" />
+            {wordCount} words · {passage.paragraphs.length} paragraphs
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <BookMarked className="h-3.5 w-3.5 text-amber-500" />
+            {passage.vocabulary.length} highlighted terms
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Target className="h-3.5 w-3.5 text-emerald-500" />
+            {passage.questions.length} checks
+          </span>
+        </div>
+
         <p
-          className={`mt-3 border-b pb-5 text-xs font-medium ${
+          className={`mt-3 border-b pb-4 text-xs ${
             isDark ? 'border-zinc-800 text-zinc-400' : 'border-zinc-200/80 text-zinc-500'
           }`}
         >
-          By {passage.author} · Tip: Select any phrase to highlight, or click dotted words for definitions.
+          Tip: Click any highlighted vocabulary word for its definition &amp; pronunciation, or drag to select text to add color-coded notes.
         </p>
 
         {/* Selection Highlight Bar */}
@@ -373,9 +415,9 @@ export function PassageCanvas({
           </div>
         )}
 
-        {/* Paragraphs */}
+        {/* Structured Paragraphs */}
         <div
-          className={`mt-6 space-y-6 ${FONT_CLASSES[settings.font]}`}
+          className={`mt-7 space-y-6 ${FONT_CLASSES[settings.font]}`}
           style={{
             fontSize: `${settings.fontSize}px`,
             lineHeight: settings.lineHeight,
@@ -396,9 +438,17 @@ export function PassageCanvas({
                 }}
                 onClick={() => setFocusedParagraph(index)}
                 onMouseUp={() => handleParagraphMouseUp(index)}
-                onTouchEnd={() => window.setTimeout(() => handleParagraphMouseUp(index), 50)}
-                className={`group relative rounded-2xl px-3 py-2 -mx-3 transition-all duration-300 ${
+                onTouchEnd={() =>
+                  window.setTimeout(() => handleParagraphMouseUp(index), 50)
+                }
+                className={`group relative -mx-3 rounded-2xl border border-transparent px-4 py-2.5 transition-all duration-300 ${
                   dimmed ? 'opacity-35 hover:opacity-80' : 'opacity-100'
+                } ${
+                  isFocused && !isSpeakingThis
+                    ? isDark
+                      ? 'border-zinc-800/80 bg-white/[0.02]'
+                      : 'border-zinc-200/50 bg-white/55'
+                    : ''
                 } ${
                   isSpeakingThis
                     ? isDark
@@ -408,22 +458,80 @@ export function PassageCanvas({
                 } ${isEvidenceTarget ? 'evidence-pulse' : ''}`}
               >
                 <span
-                  className={`mr-2.5 inline-block select-none font-sans-ui text-[11px] font-bold ${
-                    isDark ? 'text-zinc-500' : 'text-zinc-400'
+                  className={`mr-2.5 inline-flex h-5 items-center rounded-md px-1.5 align-middle font-sans-ui text-[10px] font-bold select-none ${
+                    isDark
+                      ? 'bg-zinc-800 text-zinc-400'
+                      : 'bg-zinc-200/70 text-zinc-500'
                   }`}
                 >
                   ¶{index + 1}
                 </span>
-                {renderParagraphContent(paragraph, index)}
+                <span
+                  className={
+                    index === 0
+                      ? 'first-letter:float-left first-letter:mr-2 first-letter:font-editorial first-letter:text-4xl first-letter:font-bold first-letter:leading-[0.9] first-letter:text-indigo-700'
+                      : ''
+                  }
+                >
+                  {renderParagraphContent(paragraph, index)}
+                </span>
               </div>
             );
           })}
         </div>
 
+        {/* Highlighted Vocabulary Quick Strip */}
+        {passage.vocabulary.length > 0 && (
+          <div
+            className={`mt-9 rounded-2xl border p-5 ${
+              isDark
+                ? 'border-zinc-800 bg-zinc-900/60'
+                : 'border-indigo-100 bg-indigo-50/45'
+            }`}
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-indigo-600 uppercase">
+                <BookMarked className="h-3.5 w-3.5" />
+                Key Vocabulary in This Passage
+              </div>
+              <span
+                className={`text-[11px] font-medium ${
+                  isDark ? 'text-zinc-400' : 'text-zinc-500'
+                }`}
+              >
+                Tap any word to study
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {passage.vocabulary.map((term) => (
+                <button
+                  key={term.id}
+                  type="button"
+                  onClick={() => onSelectVocab(term)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    isDark
+                      ? 'border-zinc-700 bg-zinc-800 text-indigo-200 hover:border-indigo-400'
+                      : 'border-indigo-200/80 bg-white text-indigo-900 shadow-xs hover:border-indigo-400 hover:bg-indigo-50'
+                  }`}
+                >
+                  <span>{term.word}</span>
+                  <span
+                    className={`font-normal italic ${
+                      isDark ? 'text-zinc-400' : 'text-zinc-500'
+                    }`}
+                  >
+                    {term.partOfSpeech}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Key Takeaways Footer */}
         {passage.keyTakeaways.length > 0 && (
           <div
-            className={`mt-10 rounded-2xl border p-5 ${
+            className={`mt-6 rounded-2xl border p-5 ${
               isDark
                 ? 'border-zinc-800 bg-zinc-900/70'
                 : 'border-zinc-200/80 bg-black/[0.025]'

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookMarked,
   BookOpen,
   CheckSquare,
@@ -31,6 +33,9 @@ type StudioTab = 'quiz' | 'summary' | 'notes' | 'vocab';
 
 interface ReaderViewProps {
   passage: Passage;
+  previousPassage?: Passage;
+  nextPassage?: Passage;
+  onSelectPassage?: (passageId: string) => void;
   progress?: PassageProgress;
   highlights: TextHighlight[];
   quizAttempt?: QuizAttemptRecord;
@@ -59,6 +64,9 @@ interface ReaderViewProps {
 
 export function ReaderView({
   passage,
+  previousPassage,
+  nextPassage,
+  onSelectPassage,
   progress,
   highlights,
   quizAttempt,
@@ -90,9 +98,27 @@ export function ReaderView({
     progress?.timeSpentSeconds ?? 0
   );
   const [timerPaused, setTimerPaused] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const pendingDeltaRef = useRef(0);
 
   const speech = useSpeechReader();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const doc = document.documentElement;
+      const scrollable = doc.scrollHeight - doc.clientHeight;
+      if (scrollable <= 0) {
+        setScrollProgress(0);
+        return;
+      }
+      setScrollProgress(
+        Math.max(0, Math.min(100, Math.round((window.scrollY / scrollable) * 100)))
+      );
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [passage.id]);
 
   useEffect(() => {
     setElapsedSeconds(progress?.timeSpentSeconds ?? 0);
@@ -163,6 +189,17 @@ export function ReaderView({
 
   return (
     <div className="space-y-4">
+      {/* Slim reading scroll progress bar */}
+      <div
+        className="sticky top-0 z-20 h-1 w-full overflow-hidden rounded-full bg-zinc-200/70"
+        aria-label={`Reading progress ${scrollProgress}%`}
+      >
+        <div
+          className="h-full rounded-full bg-indigo-600 transition-all duration-150"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
+
       <ReaderToolbar
         onBack={() => {
           speech.stop();
@@ -254,6 +291,49 @@ export function ReaderView({
               })
             }
           />
+
+          {/* Previous / Next Passage Navigation */}
+          {(previousPassage || nextPassage) && onSelectPassage && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {previousPassage ? (
+                <button
+                  type="button"
+                  onClick={() => onSelectPassage(previousPassage.id)}
+                  className="group flex items-center gap-3 rounded-2xl border border-zinc-200/90 bg-white p-4 text-left shadow-xs transition hover:border-indigo-300 hover:shadow-sm"
+                >
+                  <ArrowLeft className="h-4 w-4 shrink-0 text-zinc-400 transition group-hover:-translate-x-0.5 group-hover:text-indigo-700" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                      Previous Passage
+                    </p>
+                    <p className="truncate text-sm font-semibold text-zinc-900 group-hover:text-indigo-700">
+                      {previousPassage.title}
+                    </p>
+                  </div>
+                </button>
+              ) : (
+                <div className="hidden sm:block" />
+              )}
+
+              {nextPassage && (
+                <button
+                  type="button"
+                  onClick={() => onSelectPassage(nextPassage.id)}
+                  className="group flex items-center justify-end gap-3 rounded-2xl border border-zinc-200/90 bg-white p-4 text-right shadow-xs transition hover:border-indigo-300 hover:shadow-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                      Next Passage
+                    </p>
+                    <p className="truncate text-sm font-semibold text-zinc-900 group-hover:text-indigo-700">
+                      {nextPassage.title}
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-700" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Interactive Learning Studio */}

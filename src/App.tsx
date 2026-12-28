@@ -180,29 +180,44 @@ export function App() {
             />
           )}
 
-          {activeView === 'reader' && activePassage && (
-            <ReaderView
-              passage={activePassage}
-              progress={store.state.passageProgress[activePassage.id]}
-              highlights={store.state.highlights}
-              quizAttempt={store.state.quizAttempts[activePassage.id]}
-              summaryDraft={store.state.summaries[activePassage.id]}
-              flashcards={store.state.flashcards}
-              readerSettings={store.state.readerSettings}
-              onBackToLibrary={() => setActiveView('library')}
-              onRecordTick={store.recordReadingTick}
-              onMarkFinished={store.markPassageReadCompleted}
-              onUpdateSettings={store.updateReaderSettings}
-              onAddHighlight={store.addHighlight}
-              onUpdateHighlightNote={store.updateHighlightNote}
-              onDeleteHighlight={store.deleteHighlight}
-              onSelectQuizAnswer={store.selectQuizAnswer}
-              onSubmitQuiz={store.submitQuiz}
-              onResetQuiz={store.resetQuiz}
-              onSaveSummaryDraft={store.saveSummaryDraft}
-              onSaveVocabToDeck={store.saveVocabToDeck}
-            />
-          )}
+          {activeView === 'reader' && activePassage && (() => {
+            const currentIdx = store.allPassages.findIndex(
+              (p) => p.id === activePassage.id
+            );
+            const previousPassage =
+              currentIdx > 0 ? store.allPassages[currentIdx - 1] : undefined;
+            const nextPassage =
+              currentIdx >= 0 && currentIdx < store.allPassages.length - 1
+                ? store.allPassages[currentIdx + 1]
+                : undefined;
+
+            return (
+              <ReaderView
+                passage={activePassage}
+                previousPassage={previousPassage}
+                nextPassage={nextPassage}
+                onSelectPassage={handleOpenPassage}
+                progress={store.state.passageProgress[activePassage.id]}
+                highlights={store.state.highlights}
+                quizAttempt={store.state.quizAttempts[activePassage.id]}
+                summaryDraft={store.state.summaries[activePassage.id]}
+                flashcards={store.state.flashcards}
+                readerSettings={store.state.readerSettings}
+                onBackToLibrary={() => setActiveView('library')}
+                onRecordTick={store.recordReadingTick}
+                onMarkFinished={store.markPassageReadCompleted}
+                onUpdateSettings={store.updateReaderSettings}
+                onAddHighlight={store.addHighlight}
+                onUpdateHighlightNote={store.updateHighlightNote}
+                onDeleteHighlight={store.deleteHighlight}
+                onSelectQuizAnswer={store.selectQuizAnswer}
+                onSubmitQuiz={store.submitQuiz}
+                onResetQuiz={store.resetQuiz}
+                onSaveSummaryDraft={store.saveSummaryDraft}
+                onSaveVocabToDeck={store.saveVocabToDeck}
+              />
+            );
+          })()}
 
           {activeView === 'vocabulary' && (
             <VocabularyView
