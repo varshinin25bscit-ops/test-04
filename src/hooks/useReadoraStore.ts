@@ -204,7 +204,9 @@ export function useReadoraStore(storageScopeId?: string) {
           score: 0,
           total: 0,
         };
-        if (current.submitted) return prev;
+        if (current.submitted || current.answers[questionId] !== undefined) {
+          return prev;
+        }
         return {
           ...prev,
           quizAttempts: {

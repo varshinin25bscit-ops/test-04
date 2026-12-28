@@ -30,6 +30,7 @@ describe('Curated reading corpus integrity', () => {
       for (const q of passage.questions) {
         expect(q.evidenceParagraphIndex).toBeGreaterThanOrEqual(0);
         expect(q.evidenceParagraphIndex).toBeLessThan(passage.paragraphs.length);
+        expect(q.options.length, `Expected 4 options in ${passage.id} (${q.id})`).toBe(4);
         expect(q.correctIndex).toBeGreaterThanOrEqual(0);
         expect(q.correctIndex).toBeLessThan(q.options.length);
 

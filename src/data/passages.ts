@@ -134,7 +134,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim against the passage: "The Eastgate Centre uses zero electricity for climate management because it relies solely on wind."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'The text states Eastgate consumes "roughly thirty-five percent less energy than comparable climate-controlled structures," meaning it reduces energy demand significantly rather than using zero energy.',
@@ -301,7 +306,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "According to the passage, brief voluntary checks of another tab do not affect comprehension as long as no notification pinged."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'Paragraph 2 explicitly notes that "even brief, self-initiated interruptions" fragment comprehension and degrade recall.',
@@ -504,7 +514,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "The passage concludes that cryptographic ledgers automatically eliminate the need for social legitimacy."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'The final paragraph states the exact opposite: cryptographic ledgers, like clay and banks, derive value from "durable social legitimacy."',
@@ -659,7 +674,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "Miyake events were detected only in Japanese cedar trees and nowhere else on Earth."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'Paragraph 4 states that while first discovered in Japanese cedar, these spikes were "later found in oaks and pines worldwide."',
@@ -796,7 +816,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "According to paragraph 2, humans concentrate best in total, vacuum-like silence."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'Paragraph 2 explicitly notes that humans "rarely thrive in absolute silence" and instead focus best inside "gentle, cushioned quiet."',
@@ -981,7 +1006,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "The author believes society must abandon all recommendation software to restore curiosity."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'Paragraph 5 explicitly states that reclaiming serendipity "does not require abandoning recommendation systems; rather, it calls for redefining their goal."',
@@ -1125,7 +1155,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "According to the passage, unreliable narrators only work when they deliberately lie to trick the reader."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'Paragraph 3 highlights narrators who "genuinely believe their own flattering excuses," showing self-deception can be even more revealing than deliberate deception.',
@@ -1251,7 +1286,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "Before the 1800s, every city on Earth already followed the Prime Meridian in Greenwich."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'Paragraph 1 states towns kept local solar noon, and Paragraph 3 notes the Greenwich Prime Meridian was adopted in 1884.',
@@ -1376,7 +1416,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "According to paragraph 2, deep sleep helps move new facts into long-term memory."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 0,
         explanation:
           'Paragraph 2 explicitly compares the sleeping brain to a librarian moving new facts into long-term memory storage.',
@@ -1525,7 +1570,12 @@ export const CURATED_PASSAGES: Passage[] = [
         skill: 'Evidence & Logic',
         format: 'claim-check',
         prompt: 'Evaluate this claim: "If a stratospheric aerosol program were stopped suddenly, temperatures would simply remain permanently cooled."',
-        options: ['Supported by text', 'Contradicted by text', 'Not mentioned'],
+        options: [
+          'Supported by text',
+          'Contradicted by text',
+          'Partially supported with exceptions',
+          'Not mentioned in the text',
+        ],
         correctIndex: 1,
         explanation:
           'Paragraph 3 warns of "termination shock": aerosols settle out within 18–24 months, so abrupt halting triggers rapid, compressed warming.',

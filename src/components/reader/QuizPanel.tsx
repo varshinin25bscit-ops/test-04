@@ -1,4 +1,10 @@
-import { CheckCircle2, HelpCircle, RotateCcw, SearchCheck, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  HelpCircle,
+  RotateCcw,
+  SearchCheck,
+  XCircle,
+} from 'lucide-react';
 import type { Passage, QuizAttemptRecord } from '../../types';
 import { Badge } from '../common/Badge';
 
@@ -22,33 +28,46 @@ export function QuizPanel({
   const answers = attempt?.answers ?? {};
   const submitted = attempt?.submitted ?? false;
   const total = passage.questions.length;
-  const answeredCount = passage.questions.filter((q) => answers[q.id] !== undefined).length;
-  const score = attempt?.score ?? 0;
-  const scorePercent = total > 0 ? Math.round((score / total) * 100) : 0;
+
+  const answeredCount = passage.questions.filter(
+    (q) => answers[q.id] !== undefined
+  ).length;
+
+  const liveCorrectCount = passage.questions.reduce(
+    (acc, q) => (answers[q.id] === q.correctIndex ? acc + 1 : acc),
+    0
+  );
+
+  const displayScore = submitted ? (attempt?.score ?? liveCorrectCount) : liveCorrectCount;
+  const scoreDenominator = submitted ? total : Math.max(1, answeredCount);
+  const livePercent =
+    answeredCount > 0 ? Math.round((displayScore / scoreDenominator) * 100) : 0;
+  const finalPercent = total > 0 ? Math.round((displayScore / total) * 100) : 0;
+  const progressPct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
 
   return (
     <div className="space-y-4">
-      {/* Score Summary Banner */}
+      {/* Live Score / Final Summary Banner */}
       {submitted ? (
         <div
           className={`rounded-2xl border p-4 ${
-            scorePercent >= 75
-              ? 'border-emerald-200 bg-emerald-50/80'
-              : 'border-amber-200 bg-amber-50/80'
+            finalPercent >= 75
+              ? 'border-emerald-200 bg-emerald-50/85'
+              : 'border-amber-200 bg-amber-50/85'
           }`}
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold tracking-wider uppercase text-zinc-500">
-                Comprehension Score
+              <p className="text-xs font-bold tracking-wider text-zinc-500 uppercase">
+                Final Comprehension Score
               </p>
               <p className="mt-0.5 text-xl font-bold text-zinc-900">
-                {score} / {total} correct ({scorePercent}%)
+                {displayScore} / {total} correct ({finalPercent}%)
               </p>
               <p className="mt-0.5 text-xs text-zinc-600">
-                {scorePercent >= 75
-                  ? 'Strong analytical grasp! This passage is now marked Mastered.'
-                  : 'Review the explanations and jump to the evidence paragraphs below.'}
+                {finalPercent >= 75
+                  ? 'Great mastery! This passage is now marked Mastered.'
+                  : 'Review the explanations and jump to the evidence quotes below.'}
               </p>
             </div>
             <button
@@ -62,12 +81,43 @@ export function QuizPanel({
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between rounded-2xl bg-[#FAF8F5] px-4 py-3 text-xs text-zinc-600">
-          <span>
-            Answered <strong className="text-zinc-900">{answeredCount}</strong> of{' '}
-            <strong className="text-zinc-900">{total}</strong> questions
-          </span>
-          <span className="font-medium text-indigo-700">75%+ unlocks Mastery</span>
+        <div className="space-y-2.5 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-zinc-600">
+              Answered <strong className="text-zinc-900">{answeredCount}</strong>/{total}
+              {answeredCount > 0 && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <strong className="text-emerald-700">
+                    {liveCorrectCount} correct ({livePercent}%)
+                  </strong>
+                </>
+              )}
+            </span>
+
+            {answeredCount > 0 ? (
+              <button
+                type="button"
+                onClick={onReset}
+                className="inline-flex items-center gap-1 font-semibold text-zinc-500 hover:text-zinc-900"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
+            ) : (
+              <span className="font-semibold text-indigo-700">
+                Instant Validation On
+              </span>
+            )}
+          </div>
+
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+            <div
+              className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
         </div>
       )}
 
@@ -75,12 +125,19 @@ export function QuizPanel({
       <div className="space-y-4">
         {passage.questions.map((question, qIndex) => {
           const selectedIdx = answers[question.id];
-          const isCorrect = selectedIdx === question.correctIndex;
+          const isAnswered = selectedIdx !== undefined;
+          const isCorrect = isAnswered && selectedIdx === question.correctIndex;
 
           return (
             <div
               key={question.id}
-              className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-xs"
+              className={`rounded-2xl border bg-white p-4 shadow-xs transition ${
+                isAnswered
+                  ? isCorrect
+                    ? 'border-emerald-200'
+                    : 'border-rose-200'
+                  : 'border-zinc-200/90'
+              }`}
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -89,11 +146,11 @@ export function QuizPanel({
                   </span>
                   <Badge tone="indigo">{question.skill}</Badge>
                   {question.format === 'claim-check' && (
-                    <Badge tone="amber">Claim Verification</Badge>
+                    <Badge tone="amber">Claim Check</Badge>
                   )}
                 </div>
 
-                {submitted && (
+                {isAnswered && (
                   <span
                     className={`inline-flex items-center gap-1 text-xs font-bold ${
                       isCorrect ? 'text-emerald-600' : 'text-rose-600'
@@ -107,7 +164,7 @@ export function QuizPanel({
                     ) : (
                       <>
                         <XCircle className="h-4 w-4" />
-                        Review
+                        Incorrect
                       </>
                     )}
                   </span>
@@ -124,18 +181,17 @@ export function QuizPanel({
                   const isRightAnswer = optIndex === question.correctIndex;
 
                   let styleClass =
-                    'border-zinc-200 bg-white text-zinc-800 hover:border-indigo-300 hover:bg-indigo-50/40';
-                  if (!submitted && isSelected) {
-                    styleClass =
-                      'border-indigo-600 bg-indigo-50 text-indigo-950 ring-1 ring-indigo-500';
-                  } else if (submitted) {
+                    'border-zinc-200 bg-white text-zinc-800 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer';
+                  if (isAnswered) {
                     if (isRightAnswer) {
                       styleClass =
-                        'border-emerald-500 bg-emerald-50 text-emerald-950';
+                        'border-emerald-500 bg-emerald-50 text-emerald-950 font-medium';
                     } else if (isSelected && !isRightAnswer) {
-                      styleClass = 'border-rose-400 bg-rose-50 text-rose-950';
+                      styleClass =
+                        'border-rose-400 bg-rose-50 text-rose-950';
                     } else {
-                      styleClass = 'border-zinc-200 bg-zinc-50/60 text-zinc-500';
+                      styleClass =
+                        'border-zinc-200 bg-zinc-50/60 text-zinc-400';
                     }
                   }
 
@@ -143,24 +199,48 @@ export function QuizPanel({
                     <button
                       key={optIndex}
                       type="button"
-                      disabled={submitted}
+                      disabled={isAnswered || submitted}
                       onClick={() => onSelectAnswer(question.id, optIndex)}
-                      className={`flex w-full items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition ${styleClass}`}
+                      className={`flex w-full items-start justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition ${styleClass}`}
                     >
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px] font-bold">
-                        {String.fromCharCode(65 + optIndex)}
+                      <span className="flex items-start gap-2.5">
+                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px] font-bold">
+                          {String.fromCharCode(65 + optIndex)}
+                        </span>
+                        <span>{option}</span>
                       </span>
-                      <span>{option}</span>
+
+                      {isAnswered && isRightAnswer && (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      )}
+                      {isAnswered && isSelected && !isRightAnswer && (
+                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                      )}
                     </button>
                   );
                 })}
               </div>
 
-              {submitted && (
-                <div className="mt-3 space-y-2 rounded-xl bg-[#FAF8F5] p-3 text-xs text-zinc-700">
+              {isAnswered && (
+                <div
+                  className={`mt-3 space-y-2 rounded-xl p-3 text-xs ${
+                    isCorrect
+                      ? 'bg-emerald-50/70 text-emerald-950'
+                      : 'bg-[#FAF8F5] text-zinc-700'
+                  }`}
+                >
                   <div className="flex items-start gap-2">
-                    <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
-                    <p className="leading-relaxed">{question.explanation}</p>
+                    <HelpCircle
+                      className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                        isCorrect ? 'text-emerald-600' : 'text-indigo-600'
+                      }`}
+                    />
+                    <p className="leading-relaxed">
+                      <strong className="mr-1">
+                        {isCorrect ? 'Well spotted!' : `Answer ${String.fromCharCode(65 + question.correctIndex)}:`}
+                      </strong>
+                      {question.explanation}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -182,16 +262,15 @@ export function QuizPanel({
         })}
       </div>
 
-      {!submitted && (
+      {!submitted && answeredCount > 0 && (
         <button
           type="button"
-          disabled={answeredCount === 0}
           onClick={onSubmit}
-          className="w-full rounded-2xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:bg-zinc-300"
+          className="w-full rounded-2xl bg-indigo-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800"
         >
           {answeredCount === total
-            ? 'Check Comprehension Answers'
-            : `Submit (${answeredCount}/${total} Answered)`}
+            ? `Save Final Score (${liveCorrectCount}/${total})`
+            : `Finish & Save Score (${answeredCount}/${total} Answered)`}
         </button>
       )}
     </div>
