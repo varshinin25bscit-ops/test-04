@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   BookOpen,
-  CheckCircle2,
   Clock,
   FilePlus2,
+  LayoutGrid,
+  List,
+  RotateCcw,
   Search,
-  Trash2,
+  Sparkles,
+  Target,
 } from 'lucide-react';
 import type {
   DifficultyLevel,
@@ -15,10 +17,16 @@ import type {
   PassageProgress,
   QuizAttemptRecord,
 } from '../../types';
-import { getPassageWordCount } from '../../utils/readingMetrics';
-import { Badge } from '../common/Badge';
+import {
+  filterAndSortPassages,
+  getCategoryCounts,
+  getLibrarySummaryStats,
+  type LibrarySortOption,
+  type ReadTimeFilter,
+} from '../../utils/libraryHelpers';
 import { EmptyState } from '../common/EmptyState';
 import { PageHeader } from '../layout/PageHeader';
+import { ReadingCard } from './ReadingCard';
 
 interface LibraryViewProps {
   passages: Passage[];
@@ -58,33 +66,65 @@ export function LibraryView({
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | PassageCategory>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | DifficultyLevel>('All');
-  const [selectedStatus, setSelectedStatus] = useState<'All' | 'new' | 'in_progress' | 'mastered'>('All');
+  const [selectedStatus, setSelectedStatus] = useState<
+    'All' | 'new' | 'in_progress' | 'mastered'
+  >('All');
+  const [readTime, setReadTime] = useState<ReadTimeFilter>('all');
+  const [sortBy, setSortBy] = useState<LibrarySortOption>('recommended');
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return passages.filter((p) => {
-      if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
-      if (selectedDifficulty !== 'All' && p.difficulty !== selectedDifficulty) return false;
+  const categoryCounts = useMemo(() => getCategoryCounts(passages), [passages]);
+  const summaryStats = useMemo(
+    () => getLibrarySummaryStats(passages, passageProgress),
+    [passages, passageProgress]
+  );
 
-      const status = passageProgress[p.id]?.status ?? 'new';
-      if (selectedStatus !== 'All' && status !== selectedStatus) return false;
+  const filtered = useMemo(
+    () =>
+      filterAndSortPassages({
+        passages,
+        passageProgress,
+        search,
+        category: selectedCategory,
+        difficulty: selectedDifficulty,
+        status: selectedStatus,
+        readTime,
+        sortBy,
+      }),
+    [
+      passages,
+      passageProgress,
+      search,
+      selectedCategory,
+      selectedDifficulty,
+      selectedStatus,
+      readTime,
+      sortBy,
+    ]
+  );
 
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.subtitle.toLowerCase().includes(q) ||
-        p.author.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-      );
-    });
-  }, [passages, passageProgress, search, selectedCategory, selectedDifficulty, selectedStatus]);
+  const hasActiveFilters =
+    search.trim() !== '' ||
+    selectedCategory !== 'All' ||
+    selectedDifficulty !== 'All' ||
+    selectedStatus !== 'All' ||
+    readTime !== 'all';
+
+  const resetFilters = () => {
+    setSearch('');
+    setSelectedCategory('All');
+    setSelectedDifficulty('All');
+    setSelectedStatus('All');
+    setReadTime('all');
+    setSortBy('recommended');
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Reading Curriculum"
-        title="Passage Library"
-        description="Explore curated multi-discipline readings with inline vocabulary, evidence checks, and synthesis labs—or import your own material."
+        title="Comprehension Card Library"
+        description="Browse categorized readings by topic, difficulty level, and estimated reading time. Every card includes inline vocabulary, evidence-linked checks, and summary rubrics."
         actions={
           <button
             type="button"
@@ -97,34 +137,83 @@ export function LibraryView({
         }
       />
 
-      {/* Filter Controls */}
-      <div className="space-y-3 rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-xs">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+      {/* Library Summary Bar */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+            <BookOpen className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-zinc-900 leading-none">
+              {summaryStats.totalPassages}
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-zinc-500">Reading Cards</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-700">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-zinc-900 leading-none">
+              {summaryStats.categoriesCovered}
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-zinc-500">Topics Covered</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <Clock className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-zinc-900 leading-none">
+              {summaryStats.totalMinutes}m
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-zinc-500">Total Read Time</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <Target className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-lg font-bold text-zinc-900 leading-none">
+              {summaryStats.masteredCount}/{summaryStats.totalPassages}
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-zinc-500">Cards Mastered</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Filter & Layout Controls */}
+      <div className="space-y-4 rounded-3xl border border-zinc-200/90 bg-white p-4 shadow-xs sm:p-5">
+        {/* Search + Dropdowns + View Toggle */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search passages by title, topic, or author..."
-              className="w-full rounded-xl border border-zinc-200 bg-[#FAF8F5]/70 py-2 pr-4 pl-10 text-sm text-zinc-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+              placeholder="Search titles, topics, authors, or vocabulary words..."
+              className="w-full rounded-xl border border-zinc-200 bg-[#FAF8F5]/70 py-2.5 pr-4 pl-10 text-sm text-zinc-900 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="Filter by difficulty"
-              value={selectedDifficulty}
-              onChange={(e) =>
-                setSelectedDifficulty(e.target.value as 'All' | DifficultyLevel)
-              }
+              aria-label="Filter by reading time"
+              value={readTime}
+              onChange={(e) => setReadTime(e.target.value as ReadTimeFilter)}
               className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 outline-none focus:border-indigo-500"
             >
-              {DIFFICULTIES.map((d) => (
-                <option key={d} value={d}>
-                  {d === 'All' ? 'All Levels' : d}
-                </option>
-              ))}
+              <option value="all">Any Read Time</option>
+              <option value="quick">Quick (≤ 4 min)</option>
+              <option value="standard">Standard (5–6 min)</option>
+              <option value="deep">Deep Read (7+ min)</option>
             </select>
 
             <select
@@ -142,134 +231,194 @@ export function LibraryView({
               <option value="in_progress">In Progress</option>
               <option value="mastered">Mastered</option>
             </select>
+
+            <select
+              aria-label="Sort reading cards"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as LibrarySortOption)}
+              className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 outline-none focus:border-indigo-500"
+            >
+              <option value="recommended">Sort: Recommended</option>
+              <option value="shortest">Sort: Shortest Read</option>
+              <option value="longest">Sort: Longest Read</option>
+              <option value="difficulty">Sort: Difficulty</option>
+              <option value="title">Sort: A → Z</option>
+            </select>
+
+            <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-0.5">
+              <button
+                type="button"
+                onClick={() => setLayout('grid')}
+                className={`rounded-lg p-1.5 transition ${
+                  layout === 'grid'
+                    ? 'bg-white text-indigo-700 shadow-xs'
+                    : 'text-zinc-500 hover:text-zinc-800'
+                }`}
+                aria-label="Grid view"
+                title="Grid card view"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayout('list')}
+                className={`rounded-lg p-1.5 transition ${
+                  layout === 'list'
+                    ? 'bg-white text-indigo-700 shadow-xs'
+                    : 'text-zinc-500 hover:text-zinc-800'
+                }`}
+                aria-label="List view"
+                title="List card view"
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Category Pills */}
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {CATEGORIES.map((category) => {
-            const active = selectedCategory === category;
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setSelectedCategory(category)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-indigo-700 text-white shadow-xs'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900'
-                }`}
-              >
-                {category}
-              </button>
-            );
-          })}
+        {/* Categorized Topic Pills */}
+        <div className="space-y-2.5 border-t border-zinc-100 pt-3.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {CATEGORIES.map((category) => {
+              const count = categoryCounts[category];
+              if (category === 'Custom' && count === 0 && selectedCategory !== 'Custom') {
+                return null;
+              }
+              const active = selectedCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => setSelectedCategory(category)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? 'bg-indigo-700 text-white shadow-xs'
+                      : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 hover:text-zinc-950'
+                  }`}
+                >
+                  <span>{category}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      active ? 'bg-white/20 text-white' : 'bg-white text-zinc-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Difficulty Pills + Active Count */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                Level:
+              </span>
+              {DIFFICULTIES.map((level) => {
+                const active = selectedDifficulty === level;
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => setSelectedDifficulty(level)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                      active
+                        ? 'border-zinc-900 bg-zinc-900 text-white'
+                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
+                    }`}
+                  >
+                    {level === 'All' ? 'All Levels' : level}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-zinc-500">
+              <span>
+                Showing <strong className="text-zinc-900">{filtered.length}</strong> of{' '}
+                {passages.length} cards
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1 font-semibold text-indigo-700 hover:text-indigo-900"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Results Grid */}
+      {/* Card Grid / List */}
       {filtered.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="h-6 w-6" />}
-          title="No passages match these filters"
-          description="Try clearing your search query or switching to All Categories and All Levels."
+          title="No reading cards match these filters"
+          description="Try broadening your search, switching reading time back to Any, or clearing active topic and difficulty filters."
           action={
             <button
               type="button"
-              onClick={() => {
-                setSearch('');
-                setSelectedCategory('All');
-                setSelectedDifficulty('All');
-                setSelectedStatus('All');
-              }}
+              onClick={resetFilters}
               className="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800"
             >
               Reset Filters
             </button>
           }
         />
+      ) : layout === 'list' ? (
+        <div className="space-y-3.5">
+          {filtered.map((passage) => (
+            <ReadingCard
+              key={passage.id}
+              passage={passage}
+              progress={passageProgress[passage.id]}
+              quizAttempt={quizAttempts[passage.id]}
+              layout="list"
+              onOpen={onOpenPassage}
+              onDeleteCustom={onDeleteCustomPassage}
+            />
+          ))}
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((passage) => {
-            const progress = passageProgress[passage.id];
-            const attempt = quizAttempts[passage.id];
-            const wordCount = getPassageWordCount(passage);
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((passage) => (
+            <ReadingCard
+              key={passage.id}
+              passage={passage}
+              progress={passageProgress[passage.id]}
+              quizAttempt={quizAttempts[passage.id]}
+              layout="grid"
+              onOpen={onOpenPassage}
+              onDeleteCustom={onDeleteCustomPassage}
+            />
+          ))}
 
-            return (
-              <article
-                key={passage.id}
-                className="group flex flex-col justify-between rounded-3xl border border-zinc-200/90 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge tone="indigo">{passage.category}</Badge>
-                      <Badge
-                        tone={
-                          passage.difficulty === 'Foundational'
-                            ? 'emerald'
-                            : passage.difficulty === 'Intermediate'
-                            ? 'amber'
-                            : 'rose'
-                        }
-                      >
-                        {passage.difficulty} · {passage.cefr}
-                      </Badge>
-                    </div>
-                    {passage.isCustom && (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteCustomPassage(passage.id)}
-                        className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600"
-                        aria-label={`Delete ${passage.title}`}
-                        title="Delete custom passage"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  <h3 className="font-editorial mt-3 text-xl font-semibold leading-snug text-zinc-900 group-hover:text-indigo-700">
-                    {passage.title}
-                  </h3>
-                  <p className="mt-1.5 line-clamp-2 text-sm text-zinc-600">
-                    {passage.subtitle}
-                  </p>
-                </div>
-
-                <div className="mt-5 border-t border-zinc-100 pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />
-                      {passage.estimatedMinutes} min · {wordCount} words
-                    </span>
-                    {progress?.status === 'mastered' ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Mastered {attempt?.submitted ? `(${attempt.score}/${attempt.total})` : ''}
-                      </span>
-                    ) : progress?.status === 'in_progress' ? (
-                      <span className="font-semibold text-amber-700">
-                        In Progress
-                        {attempt?.submitted ? ` · ${attempt.score}/${attempt.total}` : ''}
-                      </span>
-                    ) : (
-                      <span>{passage.questions.length} checks</span>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenPassage(passage.id)}
-                    className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition group-hover:bg-indigo-700"
-                  >
-                    {progress ? 'Continue Studying' : 'Read & Analyze'}
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+          {/* Invite card to import personal material */}
+          {!hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="group flex min-h-[280px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-zinc-300 bg-white/60 p-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40"
+            >
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700 transition group-hover:scale-105 group-hover:bg-indigo-700 group-hover:text-white">
+                <FilePlus2 className="h-6 w-6" />
+              </div>
+              <h3 className="font-editorial mt-4 text-xl font-bold text-zinc-900">
+                Add Your Own Reading
+              </h3>
+              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-zinc-500">
+                Paste any essay, article, or textbook chapter to analyze readability and study with highlights and summary labs.
+              </p>
+              <span className="mt-4 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition group-hover:bg-indigo-700">
+                Import Text →
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>

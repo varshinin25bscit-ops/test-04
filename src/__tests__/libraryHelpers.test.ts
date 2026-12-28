@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { CURATED_PASSAGES } from '../data/passages';
+import {
+  CATEGORY_THEMES,
+  filterAndSortPassages,
+  getCategoryCounts,
+  getLibrarySummaryStats,
+  matchesReadTime,
+} from '../utils/libraryHelpers';
+
+describe('Reading library helpers', () => {
+  it('defines themes for every passage category', () => {
+    for (const passage of CURATED_PASSAGES) {
+      expect(CATEGORY_THEMES[passage.category]).toBeDefined();
+      expect(CATEGORY_THEMES[passage.category].gradient.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('computes accurate category counts and summary statistics', () => {
+    const counts = getCategoryCounts(CURATED_PASSAGES);
+    expect(counts.All).toBe(CURATED_PASSAGES.length);
+    expect(counts['Science & Tech']).toBe(1);
+    expect(counts.Psychology).toBe(1);
+    expect(counts.Environment).toBe(1);
+
+    const stats = getLibrarySummaryStats(CURATED_PASSAGES, {
+      [CURATED_PASSAGES[0].id]: {
+        passageId: CURATED_PASSAGES[0].id,
+        status: 'mastered',
+        timeSpentSeconds: 300,
+        readingCompleted: true,
+        lastReadAt: '2026-12-28T10:00:00Z',
+      },
+    });
+    expect(stats.totalPassages).toBe(CURATED_PASSAGES.length);
+    expect(stats.masteredCount).toBe(1);
+    expect(stats.categoriesCovered).toBeGreaterThanOrEqual(5);
+    expect(stats.totalMinutes).toBeGreaterThan(0);
+  });
+
+  it('matches reading time buckets correctly', () => {
+    expect(matchesReadTime(4, 'quick')).toBe(true);
+    expect(matchesReadTime(5, 'quick')).toBe(false);
+    expect(matchesReadTime(5, 'standard')).toBe(true);
+    expect(matchesReadTime(6, 'standard')).toBe(true);
+    expect(matchesReadTime(7, 'deep')).toBe(true);
+    expect(matchesReadTime(6, 'deep')).toBe(false);
+    expect(matchesReadTime(10, 'all')).toBe(true);
+  });
+
+  it('filters by search, vocabulary term, category, difficulty, and sorts cleanly', () => {
+    const byVocab = filterAndSortPassages({
+      passages: CURATED_PASSAGES,
+      passageProgress: {},
+      search: 'biomimicry',
+      category: 'All',
+      difficulty: 'All',
+      status: 'All',
+      readTime: 'all',
+      sortBy: 'recommended',
+    });
+    expect(byVocab.length).toBe(1);
+    expect(byVocab[0].id).toBe('biomimicry-cities');
+
+    const byShortest = filterAndSortPassages({
+      passages: CURATED_PASSAGES,
+      passageProgress: {},
+      search: '',
+      category: 'All',
+      difficulty: 'All',
+      status: 'All',
+      readTime: 'all',
+      sortBy: 'shortest',
+    });
+    expect(byShortest[0].estimatedMinutes).toBeLessThanOrEqual(
+      byShortest[byShortest.length - 1].estimatedMinutes
+    );
+
+    const byRecommended = filterAndSortPassages({
+      passages: CURATED_PASSAGES,
+      passageProgress: {
+        [CURATED_PASSAGES[2].id]: {
+          passageId: CURATED_PASSAGES[2].id,
+          status: 'in_progress',
+          timeSpentSeconds: 45,
+          readingCompleted: false,
+          lastReadAt: '2026-12-28T11:00:00Z',
+        },
+        [CURATED_PASSAGES[0].id]: {
+          passageId: CURATED_PASSAGES[0].id,
+          status: 'mastered',
+          timeSpentSeconds: 300,
+          readingCompleted: true,
+          lastReadAt: '2026-12-28T09:00:00Z',
+        },
+      },
+      search: '',
+      category: 'All',
+      difficulty: 'All',
+      status: 'All',
+      readTime: 'all',
+      sortBy: 'recommended',
+    });
+    expect(byRecommended[0].id).toBe(CURATED_PASSAGES[2].id);
+    expect(byRecommended[byRecommended.length - 1].id).toBe(CURATED_PASSAGES[0].id);
+  });
+});
