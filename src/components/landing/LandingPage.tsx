@@ -17,15 +17,19 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import type { AppTheme } from '../../hooks/useTheme';
 import type { AuthMode, Passage, UserProfile } from '../../types';
 import { getPassageWordCount } from '../../utils/readingMetrics';
 import { Badge } from '../common/Badge';
 import { ReadoraLogo } from '../common/ReadoraLogo';
+import { ThemeToggle } from '../common/ThemeToggle';
 import { UserAvatar } from '../common/UserAvatar';
 
 interface LandingPageProps {
   featuredPassages: Passage[];
   user: UserProfile | null;
+  theme: AppTheme;
+  onToggleTheme: () => void;
   onGetStarted: () => void;
   onExploreLibrary: () => void;
   onOpenPassage: (passageId: string) => void;
@@ -102,6 +106,8 @@ const WORKFLOW_STEPS = [
 export function LandingPage({
   featuredPassages,
   user,
+  theme,
+  onToggleTheme,
   onGetStarted,
   onExploreLibrary,
   onOpenPassage,
@@ -118,7 +124,7 @@ export function LandingPage({
       <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[#FAF8F5]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <a href="#top" className="focus:outline-none">
-            <ReadoraLogo size="md" showTagline />
+            <ReadoraLogo size="md" showTagline darkText={theme !== 'dark'} />
           </a>
 
           <nav
@@ -137,6 +143,7 @@ export function LandingPage({
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
             <button
               type="button"
               onClick={onExploreLibrary}
@@ -197,15 +204,18 @@ export function LandingPage({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="rounded-xl border border-zinc-200 bg-white p-2 text-zinc-700 md:hidden"
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="rounded-xl border border-zinc-200 bg-white p-2 text-zinc-700"
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Drawer */}

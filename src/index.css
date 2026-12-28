@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -10,12 +11,106 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
     margin: 0;
     background-color: #FAF8F5;
     color: #18181B;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  html.dark body {
+    background-color: #0E1015;
+    color: #F4F4F5;
+  }
+
+  /* Clear accessible keyboard focus rings */
+  :focus-visible {
+    outline: 2px solid #4F46E5;
+    outline-offset: 2px;
+  }
+}
+
+/* Smooth cohesive dark mode surface tokens */
+html.dark .bg-\[\#FAF8F5\],
+html.dark .bg-\[\#FAF8F5\]\/90,
+html.dark .bg-\[\#FAF8F5\]\/95,
+html.dark .bg-\[\#FAF8F5\]\/70,
+html.dark .bg-\[\#FAF8F5\]\/65,
+html.dark .bg-\[\#FAF8F5\]\/60,
+html.dark .bg-\[\#FAF8F5\]\/50 {
+  background-color: #13161D !important;
+}
+
+html.dark .bg-\[\#F5F2EC\]\/85,
+html.dark .bg-\[\#F7F4EE\],
+html.dark .bg-\[\#F4F0E8\]\/70 {
+  background-color: #171A23 !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/80,
+html.dark .bg-white\/70,
+html.dark .bg-white\/60 {
+  background-color: #181B24 !important;
+}
+
+html.dark .bg-zinc-50,
+html.dark .bg-zinc-50\/60,
+html.dark .bg-zinc-100 {
+  background-color: #202430 !important;
+}
+
+html.dark .border-zinc-100,
+html.dark .border-zinc-200,
+html.dark .border-zinc-200\/90,
+html.dark .border-zinc-200\/80,
+html.dark .border-zinc-200\/70,
+html.dark .border-zinc-300 {
+  border-color: #2D3242 !important;
+}
+
+html.dark .text-zinc-950,
+html.dark .text-zinc-900,
+html.dark .text-zinc-800 {
+  color: #F4F4F5 !important;
+}
+
+html.dark .text-zinc-700,
+html.dark .text-zinc-600 {
+  color: #D4D4D8 !important;
+}
+
+html.dark .text-zinc-500,
+html.dark .text-zinc-400 {
+  color: #A1A1AA !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #141720 !important;
+  color: #F4F4F5 !important;
+  border-color: #343A4D !important;
+}
+
+/* Smooth transitions for interactive surfaces */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a,
+  article,
+  section {
+    transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 

@@ -12,14 +12,19 @@ import {
   Trophy,
   UserCircle2,
 } from 'lucide-react';
+import type { AppTheme } from '../../hooks/useTheme';
 import type { AppView, UserProfile } from '../../types';
+import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { ReadoraLogo } from '../common/ReadoraLogo';
+import { ThemeToggle } from '../common/ThemeToggle';
 import { UserAvatar } from '../common/UserAvatar';
 
 interface SidebarProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
   user: UserProfile | null;
+  theme: AppTheme;
+  onToggleTheme: () => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
   onLogout: () => void;
   dueFlashcards: number;
@@ -49,6 +54,8 @@ export function Sidebar({
   activeView,
   onNavigate,
   user,
+  theme,
+  onToggleTheme,
   onOpenAuth,
   onLogout,
   dueFlashcards,
@@ -58,19 +65,21 @@ export function Sidebar({
   activePassageTitle,
 }: SidebarProps) {
   const goalPct = Math.min(100, Math.round((todayMinutes / dailyGoalMinutes) * 100));
+  const cloudEnabled = isSupabaseConfigured();
 
   return (
     <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-zinc-200/80 md:bg-[#F5F2EC]/85 md:backdrop-blur-sm">
-      {/* Brand */}
-      <div className="px-5 py-5">
+      {/* Brand + Theme Switcher */}
+      <div className="flex items-center justify-between gap-2 px-4 py-5">
         <button
           type="button"
           onClick={() => onNavigate('landing')}
           className="rounded-xl text-left transition hover:opacity-85"
           title="Return to Readora overview"
         >
-          <ReadoraLogo size="md" showTagline />
+          <ReadoraLogo size="sm" showTagline darkText={theme !== 'dark'} />
         </button>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
       </div>
 
       {/* Navigation */}
@@ -83,6 +92,7 @@ export function Sidebar({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
+              aria-current={isActive ? 'page' : undefined}
               className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-all ${
                 isActive
                   ? 'bg-indigo-700 text-white shadow-sm'
@@ -197,6 +207,9 @@ export function Sidebar({
             Sign In / Create Account
           </button>
         )}
+        <p className="mt-2 text-center text-[10px] font-medium text-zinc-400">
+          Storage: {cloudEnabled ? 'Supabase Cloud Sync' : 'Local Browser Vault'}
+        </p>
       </div>
     </aside>
   );

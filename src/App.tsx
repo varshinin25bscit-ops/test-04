@@ -15,10 +15,12 @@ import { ReaderView } from './components/reader/ReaderView';
 import { VocabularyView } from './components/vocabulary/VocabularyView';
 import { useAuth } from './hooks/useAuth';
 import { useReadoraStore } from './hooks/useReadoraStore';
+import { useTheme } from './hooks/useTheme';
 import type { AppView, AuthMode } from './types';
 
 export function App() {
   const auth = useAuth();
+  const themeState = useTheme();
   const store = useReadoraStore(auth.user?.id);
   const [activeView, setActiveView] = useState<AppView>('landing');
   const [activePassageId, setActivePassageId] = useState<string>(
@@ -105,6 +107,8 @@ export function App() {
         <LandingPage
           featuredPassages={store.allPassages}
           user={auth.user}
+          theme={themeState.theme}
+          onToggleTheme={themeState.toggleTheme}
           onGetStarted={() => {
             if (auth.user) {
               setActiveView('dashboard');
@@ -127,11 +131,20 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-zinc-900 md:flex">
+    <div className="min-h-screen bg-[#FAF8F5] text-zinc-900 transition-colors duration-200 md:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-indigo-700 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
+
       <Sidebar
         activeView={activeView}
         onNavigate={setActiveView}
         user={auth.user}
+        theme={themeState.theme}
+        onToggleTheme={themeState.toggleTheme}
         onOpenAuth={(mode) => openAuthModal(mode)}
         onLogout={() => {
           auth.logout();
@@ -148,12 +161,20 @@ export function App() {
         <MobileHeader
           streakDays={store.metrics.streakDays}
           user={auth.user}
+          theme={themeState.theme}
+          activeView={activeView}
+          onToggleTheme={themeState.toggleTheme}
+          onNavigate={setActiveView}
           onGoHome={() => setActiveView('landing')}
           onOpenProfile={() => setActiveView('profile')}
           onOpenAuth={() => openAuthModal('login')}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8"
+        >
           {activeView === 'dashboard' && (
             <DashboardView
               user={auth.user}
