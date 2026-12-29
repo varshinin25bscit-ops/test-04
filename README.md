@@ -138,3 +138,4 @@ Click **Try Instant Demo Account** in the login modal to explore immediately wit
 ## License
 
 Built for learning and educational use.
+Edit the existing README.md file of my Readora project by adding professionally formatted Technical Workflow and Technical Stack sections, including step-by-step project workflow, frontend, backend, database, authentication, API integration, reading comprehension, quizzes, vocabulary management, testing, deployment, and GitHub technologies, using clear headings, bullet points, tables, and a Mermaid workflow diagram without modifying or deleting existing README content.
